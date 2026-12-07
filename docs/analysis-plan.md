@@ -1,5 +1,8 @@
 # Analysis plan
 
+The course presentation (PPTX/PDF) and supporting project documents belong in
+this folder.
+
 ## Objective
 
 Reproduce the paper's antennal chemosensory-gene expression analysis as far as

@@ -1,64 +1,62 @@
-# Bioinformatics Group Project
+# Expression Divergence of Chemosensory Genes between *Drosophila sechellia* and Its Sibling Species and Its Implications for Host Shift
 
-## Project
+### Members
 
-This project aims to reproduce and extend the analysis in Shiao et al. (2015),
-“Expression Divergence of Chemosensory Genes between *Drosophila sechellia* and
-Its Sibling Species and Its Implications for Host Shift”
-(*Genome Biology and Evolution* 7:2843–2858).
+Add each group member's name and student ID before submission.
 
-We will compare antennal gene-expression results from the paper with a
-reproducible, updated analysis. Differential expression will be tested with
-**DESeq2**, rather than the paper's/initial proposal's NOISeq step.
+### Demo
 
-## Data in the assignment
+The analysis is not yet runnable end to end. Once the scripts and sample
+metadata are finalized, add the exact commands needed to reproduce the
+workflow here.
 
-The presentation identifies these RNA-seq GEO series:
+## Folder organization and project information
 
-| GEO series | Samples described in the presentation | Runs |
-| --- | --- | ---: |
-| [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan | 6 |
-| [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan | 6 |
-| [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan | 6 |
+This repository follows the course final-project template.
 
-The presentation estimates about 100 GB of compressed FASTQ files in total.
-Confirm the run-to-sample mapping, sex, and biological replicate information
-from GEO/SRA metadata before analysis. The *D. melanogaster* antennal series
-GSE99545 is mentioned as data used in the paper, but is **not** included in
-the current assignment scope.
+### `docs/`
 
-## Repository layout
+Add the project presentation (PPTX/PDF) and other project documents here.
+See [the analysis plan](docs/analysis-plan.md) for the current scope and
+workflow outline.
 
-```text
-data/
-  metadata/       Sample sheet and data provenance
-  raw/            Downloaded FASTQ files (not committed)
-  reference/      Genome, annotation, and ortholog inputs
-  processed/      Generated intermediate files (not committed)
-analysis/         Analysis scripts and notebooks
-docs/             Analysis plan and project documentation
-results/
-  qc/             Read and mapping quality checks
-  counts/         Gene-level count tables
-  differential/   DESeq2 results
-  figures/        Final plots for reporting
-```
+### `data/` — do not upload FASTQ files
 
-See [docs/analysis-plan.md](docs/analysis-plan.md) for the proposed workflow,
-comparison scope, and decisions that still need confirmation.
+The presentation identifies these GEO series:
 
-## Reproducibility
+| Source | Samples described in the presentation | Format | Approx. compressed size |
+| --- | --- | --- | ---: |
+| [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan; 6 runs | Paired-end FASTQ, 2 × 100 bp | 33.6 GB |
+| [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
+| [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
+| **Total** | **18 runs** |  | **~100 GB** |
 
-- Keep scripts, metadata templates, and documentation in Git.
-- Do not commit raw FASTQ files or generated intermediate data; the raw data
-  alone is estimated at approximately 100 GB.
-- Record software versions, reference/annotation versions, and commands used
-  for each analysis.
-- Run DESeq2 on unnormalised gene-level counts, not TPM/FPKM values. Keep the
-  sample metadata and count-matrix column names in sync.
+Confirm run accessions and the run-to-sample, sex, and replicate mapping from
+GEO/SRA before analysis. Keep metadata and provenance in `data/metadata/`;
+raw FASTQ and generated intermediate files are excluded from Git. The
+*D. melanogaster* antennal series GSE99545 is mentioned in the presentation
+but is not currently in the assignment scope.
 
-## Paper
+### `code/`
 
-Shiao, M.-S. S. et al. (2015). “Expression Divergence of Chemosensory Genes
-between *Drosophila sechellia* and Its Sibling Species and Its Implications
-for Host Shift.” *Genome Biology and Evolution* 7, 2843–2858.
+Planned analysis stages and packages are documented in
+[code/README.md](code/README.md). The differential-expression step will use
+**DESeq2 instead of NOISeq**. No packages or analysis scripts are claimed as
+already run.
+
+### `results/`
+
+The project will reproduce the paper's antennal gene-expression comparisons
+as far as the assignment data allow, then compare them with the updated
+analysis. The paper reports 231 differing genes and enrichment of
+chemosensory genes; these are benchmarks, not expected or guaranteed results.
+See [results/README.md](results/README.md) for the planned result sections.
+
+## References
+
+- Shiao, M.-S. S. et al. (2015). “Expression Divergence of Chemosensory Genes
+  between *Drosophila sechellia* and Its Sibling Species and Its Implications
+  for Host Shift.” *Genome Biology and Evolution* 7, 2843–2858.
+- Noble, W. S. (2009). “A Quick Guide to Organizing Computational Biology
+  Projects.” *PLoS Computational Biology* 5(7): e1000424.
+  https://doi.org/10.1371/journal.pcbi.1000424
