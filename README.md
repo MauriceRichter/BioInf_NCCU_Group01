@@ -2,7 +2,9 @@
 
 ### Members
 
-Add each group member's name and student ID before submission.
+* Maurice Richter, StudentID: 115509807
+* 顧韻宜, StudentID: 115753133 
+* 葛洪亮, StudnetID: 114753136 
 
 ### Demo
 
