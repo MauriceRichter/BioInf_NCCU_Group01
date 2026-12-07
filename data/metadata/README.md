@@ -1,11 +1,27 @@
 # Sample metadata
 
 Use `sample_sheet_template.csv` as the input for the data-preparation script.
-Add one row per SRA **run** and populate `run_accession`, `geo_series`, and
-`library_layout` from GEO/SRA records. The preparation script currently
-expects paired-end reads (`PAIRED` or `PAIRED-END`).
+It is currently populated with Rep 1 for each series: one male and one female
+per GEO series (six SRA runs total), as requested. The run/GSM mappings and
+sample descriptions were cross-checked against GEO series metadata and the
+ENA run records linked to their BioProjects.
 
-Also verify the run-to-biological-sample mapping, species, population, sex,
-and replicate before downstream analysis. Do not infer replicate labels from
-file names alone. The presentation lists 18 runs across GSE67587, GSE67861,
-and GSE67862, but the run accessions must be obtained from GEO/SRA metadata.
+Each row represents one SRA **run**. The preparation script expects paired-end
+reads (`PAIRED` or `PAIRED-END`). The `fastq_1` and `fastq_2` fields are the
+expected output filenames.
+
+The GEO records list three male and three female biological replicates per
+series; only Rep 1 is selected in this sheet. This small subset is suitable
+for preparing and checking the workflow, but it does not provide biological
+replication for reliable DESeq2 inference. For the final statistical
+comparison, consider using all three replicates of each sex from each series.
+Do not infer replicate labels from file names alone.
+
+Sources:
+
+- [GSE67587 (D. sechellia, Taiwan)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587);
+  SRA BioProject [PRJNA280377](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA280377).
+- [GSE67861 (D. sechellia, Japan)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861);
+  SRA BioProject [PRJNA281082](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA281082).
+- [GSE67862 (D. simulans, Japan)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862);
+  SRA BioProject [PRJNA281084](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA281084).

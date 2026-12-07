@@ -1,1 +1,7 @@
 run_accession,geo_series,sample_id,species,population,sex,biological_replicate,library_layout,fastq_1,fastq_2
+SRR1952772,GSE67587,GSM1650068,Drosophila sechellia,Taiwan,male,1,PAIRED,SRR1952772_1.fastq.gz,SRR1952772_2.fastq.gz
+SRR1952775,GSE67587,GSM1650071,Drosophila sechellia,Taiwan,female,1,PAIRED,SRR1952775_1.fastq.gz,SRR1952775_2.fastq.gz
+SRR1973486,GSE67861,GSM1657327,Drosophila sechellia,Japan,male,1,PAIRED,SRR1973486_1.fastq.gz,SRR1973486_2.fastq.gz
+SRR1973489,GSE67861,GSM1657330,Drosophila sechellia,Japan,female,1,PAIRED,SRR1973489_1.fastq.gz,SRR1973489_2.fastq.gz
+SRR1973492,GSE67862,GSM1657333,Drosophila simulans,Japan,male,1,PAIRED,SRR1973492_1.fastq.gz,SRR1973492_2.fastq.gz
+SRR1973495,GSE67862,GSM1657336,Drosophila simulans,Japan,female,1,PAIRED,SRR1973495_1.fastq.gz,SRR1973495_2.fastq.gz
