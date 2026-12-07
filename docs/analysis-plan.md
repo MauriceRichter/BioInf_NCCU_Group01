@@ -76,7 +76,7 @@ before setting the DESeq2 design.
 ## Working conventions
 
 - Store sample metadata and provenance under `data/metadata/`.
-- Store scripts under `analysis/`; keep generated files under `data/processed/`
+- Store scripts under `code/`; keep generated files under `data/processed/`
   and `results/`.
 - Do not commit FASTQ files or generated large intermediate files.
 - Record software versions, commands, reference/annotation versions, and

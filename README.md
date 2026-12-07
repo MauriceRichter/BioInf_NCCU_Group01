@@ -6,9 +6,17 @@ Add each group member's name and student ID before submission.
 
 ### Demo
 
-The analysis is not yet runnable end to end. Once the scripts and sample
-metadata are finalized, add the exact commands needed to reproduce the
-workflow here.
+Data preparation can be run after filling the SRA run accessions in
+`data/metadata/sample_sheet_template.csv` and installing SRA Toolkit and
+FastQC:
+
+```sh
+python3 code/prepare_data.py --dry-run
+python3 code/prepare_data.py --threads 4
+```
+
+Later quantification and differential-expression steps are not implemented
+yet.
 
 ## Folder organization and project information
 

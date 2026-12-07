@@ -1,6 +1,7 @@
 # Large input and generated data
 /data/raw/*
 !/data/raw/README.md
+/data/sra/
 /data/processed/*
 !/data/processed/README.md
 /results/*
