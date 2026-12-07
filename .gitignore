@@ -1,0 +1,26 @@
+# Large input and generated data
+/data/raw/*
+!/data/raw/README.md
+/data/processed/*
+!/data/processed/README.md
+/results/*
+!/results/README.md
+!/results/qc/
+!/results/counts/
+!/results/differential/
+!/results/figures/
+/results/qc/*
+!/results/qc/README.md
+/results/counts/*
+!/results/counts/README.md
+/results/differential/*
+!/results/differential/README.md
+/results/figures/*
+!/results/figures/README.md
+
+# Local analysis environments and editor files
+.Rproj.user/
+.venv/
+__pycache__/
+.DS_Store
+.Rhistory
