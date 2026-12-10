@@ -8,14 +8,18 @@
 
 ### Demo
 
-Data preparation can be run after filling the SRA run accessions in
-`data/metadata/sample_sheet_template.csv` and installing SRA Toolkit and
-FastQC:
+The sample sheet `data/metadata/sample_sheet_template.csv` is populated with
+all 18 paired-end SRA runs (six per GEO series). On a server with SRA Toolkit
+and FastQC installed, run from the repository root:
 
 ```sh
 python3 code/prepare_data.py --dry-run
 python3 code/prepare_data.py --threads 4
 ```
+
+The download is about 100 GB of compressed FASTQ data, in addition to SRA
+archives and temporary extraction space. Check the server's available storage
+before starting; see [the server instructions](code/README.md).
 
 Later quantification and differential-expression steps are not implemented
 yet.
@@ -41,8 +45,8 @@ The presentation identifies these GEO series:
 | [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
 | **Total** | **18 runs** |  | **~100 GB** |
 
-Confirm run accessions and the run-to-sample, sex, and replicate mapping from
-GEO/SRA before analysis. Keep metadata and provenance in `data/metadata/`;
+The sample sheet contains the 18 run accessions and their run-to-sample, sex,
+and replicate mapping. Keep metadata and provenance in `data/metadata/`;
 raw FASTQ and generated intermediate files are excluded from Git. The
 *D. melanogaster* antennal series GSE99545 is mentioned in the presentation
 but is not currently in the assignment scope.

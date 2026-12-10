@@ -7,27 +7,60 @@ paired-end runs to gzipped FASTQ with `fasterq-dump`, and runs FastQC. It uses
 only Python's standard library; SRA Toolkit and FastQC must be installed and
 available on `PATH`.
 
-Before running it:
+## Running the 18-run download
 
-1. Fill `data/metadata/sample_sheet_template.csv` with one row per SRA run.
-   The required columns for this step are `run_accession`, `geo_series`, and
-   `library_layout`. Use the run accessions (SRR/ERR/DRR), not the GEO series
-   accessions. Set the layout to `PAIRED` or `PAIRED-END`.
-2. Check that the host has enough free disk space. The
-   [SRA Toolkit guidance](https://github.com/ncbi/sra-tools/wiki/08.-prefetch-and-fasterq-dump)
-   notes that FASTQ extraction needs substantial temporary space (potentially
-   around 17 times the SRA archive size at peak).
-3. Optionally preview the commands:
+The sample sheet already contains all 18 runs (six from each GEO series).
+Each row is one SRA run, and the script downloads and processes them
+sequentially. Before starting on the server:
+
+1. Change to the repository root and check free space. The compressed FASTQ
+   files are expected to total about 100 GB; SRA archives and temporary
+   extraction files need additional space. `fasterq-dump` can require
+   substantial temporary space (potentially around 17 times the archive size
+   for the run being extracted).
+2. Ensure `prefetch`, `fasterq-dump`, and `fastqc` are installed and on `PATH`.
+   Check with `command -v prefetch fasterq-dump fastqc`.
+3. Preview the sample sheet and planned commands:
 
    ```sh
    python3 code/prepare_data.py --dry-run
    ```
 
-4. Run the preparation:
+   It should report **18 paired-end runs**.
+4. Start the download:
 
    ```sh
    python3 code/prepare_data.py --threads 4
    ```
+
+If you still need to put the project on the server, clone the branch that
+contains the 18-run sample sheet (`Maurice_Dev`):
+
+```sh
+git clone --branch Maurice_Dev https://github.com/MauriceRichter/BioInf_NCCU_Group01.git
+cd BioInf_NCCU_Group01
+```
+
+If it is already checked out, update it like this:
+
+```sh
+cd /path/to/BioInf_NCCU_Group01
+git switch Maurice_Dev
+git pull
+```
+
+Then, from the repository root:
+
+```sh
+df -h .
+command -v prefetch fasterq-dump fastqc
+python3 code/prepare_data.py --dry-run
+python3 code/prepare_data.py --threads 4
+```
+
+The download can take a long time. Use the server's recommended job scheduler
+if it has one; otherwise, run it inside a persistent terminal session such as
+`tmux` so it continues if the SSH connection drops.
 
 The script stores SRA downloads in `data/sra/`, compressed read pairs in
 `data/raw/`, and FastQC reports in `results/qc/fastqc/`. It resumes completed
@@ -35,10 +68,6 @@ downloads/conversions by reusing existing SRA or FASTQ files. If only one
 FASTQ mate exists, it stops with an error instead of silently continuing.
 Running the script again skips runs with both FASTQ mates and existing FastQC
 reports.
-
-The sample-sheet template currently has no run accessions. These must be
-copied from the GEO/SRA run metadata before the script can run; this project
-does not guess or fabricate them.
 
 ## Later analysis steps
 

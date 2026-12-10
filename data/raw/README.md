@@ -1,5 +1,5 @@
 # Raw reads
 
-Place downloaded FASTQ files here, organized by GEO series if useful. These
-large files are excluded from Git. Record run accessions and filenames in
-`../metadata/sample_sheet_template.csv`.
+The data-preparation script downloads the paired FASTQ files here, named by
+SRA run accession. These large files are excluded from Git. Run accessions and
+filenames are recorded in `../metadata/sample_sheet_template.csv`.

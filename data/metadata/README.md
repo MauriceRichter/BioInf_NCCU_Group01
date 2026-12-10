@@ -1,21 +1,17 @@
 # Sample metadata
 
 Use `sample_sheet_template.csv` as the input for the data-preparation script.
-It is currently populated with Rep 1 for each series: one male and one female
-per GEO series (six SRA runs total), as requested. The run/GSM mappings and
-sample descriptions were cross-checked against GEO series metadata and the
+It is populated with all 18 SRA runs: six runs (three male and three female
+biological replicates) from each of the three GEO series. The run/GSM mappings
+and sample descriptions were cross-checked against GEO series metadata and the
 ENA run records linked to their BioProjects.
 
 Each row represents one SRA **run**. The preparation script expects paired-end
 reads (`PAIRED` or `PAIRED-END`). The `fastq_1` and `fastq_2` fields are the
 expected output filenames.
 
-The GEO records list three male and three female biological replicates per
-series; only Rep 1 is selected in this sheet. This small subset is suitable
-for preparing and checking the workflow, but it does not provide biological
-replication for reliable DESeq2 inference. For the final statistical
-comparison, consider using all three replicates of each sex from each series.
-Do not infer replicate labels from file names alone.
+The sheet includes all three replicates of each sex from each series. Do not
+infer replicate labels from file names alone.
 
 Sources:
 
