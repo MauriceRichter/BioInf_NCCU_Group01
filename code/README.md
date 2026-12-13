@@ -2,12 +2,35 @@
 
 ## 1. Data preparation
 
-`prepare_data.py` downloads SRA run accessions with `prefetch`, converts
-paired-end runs to gzipped FASTQ with `fasterq-dump`, and runs FastQC. It uses
-only Python's standard library; SRA Toolkit and FastQC must be installed and
+`prepare_data.py` downloads each run's `.sra` archive, converts paired-end
+runs to gzipped FASTQ with `fasterq-dump`, and runs FastQC. It uses only
+Python's standard library; SRA Toolkit and FastQC must be installed and
 available on `PATH`.
 
-## Faster alternative: download from ENA
+- **Download source:** by default (`--source aws`) the archive is fetched with
+  `curl` from NCBI's public AWS mirror of SRA
+  (`https://sra-pub-run-odp.s3.amazonaws.com/sra/<run>/<run>`; same data, no
+  account needed). If `curl` is missing or the download fails, it falls back to
+  `prefetch`. `--source prefetch` uses `prefetch` only. An interrupted AWS
+  download resumes from its `.sra.partial` file.
+- **Compression:** if `pigz` is on `PATH`, FASTQ files are compressed with
+  `pigz --processes <threads>`; otherwise with Python's single-threaded gzip.
+  Install it with `conda install -c conda-forge pigz`.
+
+Speed test on the course AUP server (first 10 MB of SRR1952773, December
+2026): AWS mirror about 3.7 MB/s; ENA about 0.47 MB/s for one connection, and
+much slower per connection when four ran at once.
+
+```sh
+python3 code/prepare_data.py --dry-run
+python3 code/prepare_data.py --threads 8
+```
+
+## Alternative: download from ENA
+
+On the AUP server this was about eight times slower than the AWS mirror (see
+above), and ENA's metadata API returned HTTP 500 errors during testing. Keep it
+as a backup.
 
 `download_ena.py` downloads the ready-made `.fastq.gz` files that ENA serves
 for the same SRA runs, checks each file's size and MD5 against ENA, and writes

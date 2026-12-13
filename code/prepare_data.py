@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Download SRA runs, convert paired-end reads, and run FastQC."""
+"""Download SRA runs, convert paired-end reads, and run FastQC.
+
+SRA archives are fetched from NCBI's public AWS mirror with curl (faster than
+prefetch on the course server); prefetch is the fallback. FASTQ files are
+compressed with pigz when it is installed.
+"""
 
 from __future__ import annotations
 
@@ -22,6 +27,8 @@ DEFAULT_SAMPLE_SHEET = PROJECT_ROOT / "data" / "metadata" / "sample_sheet_templa
 SUPPORTED_SERIES = {"GSE67587", "GSE67861", "GSE67862", "GSE99545"}
 RUN_ACCESSION_PATTERN = re.compile(r"^(?:SRR|ERR|DRR)\d+$")
 REQUIRED_TOOLS = ("prefetch", "fasterq-dump", "fastqc")
+AWS_SRA_URL = "https://sra-pub-run-odp.s3.amazonaws.com/sra/{accession}/{accession}"
+SOURCES = ("aws", "prefetch")
 
 
 class PreparationError(Exception):
@@ -121,13 +128,56 @@ def existing_fastq_pair(raw_dir: Path, accession: str) -> tuple[Path, Path] | No
     return fastq_1, fastq_2
 
 
-def ensure_sra_archive(sample: Sample, sra_dir: Path) -> Path:
+def download_from_aws(accession: str, archive: Path) -> bool:
+    """Fetch the .sra archive from NCBI's public AWS mirror with curl.
+
+    Returns False (after removing nothing that could be resumed) when curl is
+    missing or the download fails, so the caller can fall back to prefetch.
+    """
+    if shutil.which("curl") is None:
+        print("curl not found; using prefetch instead.")
+        return False
+    partial = archive.with_name(f"{archive.name}.partial")
+    try:
+        run_command(
+            [
+                "curl",
+                "--fail",
+                "--location",
+                "--retry",
+                "5",
+                "--retry-delay",
+                "10",
+                "--continue-at",
+                "-",
+                "--output",
+                str(partial),
+                AWS_SRA_URL.format(accession=accession),
+            ]
+        )
+    except subprocess.CalledProcessError as exc:
+        print(
+            f"AWS download of {accession} failed (curl exit {exc.returncode}); "
+            "falling back to prefetch. A partial file is kept for the next try."
+        )
+        return False
+    if not partial.is_file() or partial.stat().st_size == 0:
+        partial.unlink(missing_ok=True)
+        print(f"AWS returned an empty archive for {accession}; falling back to prefetch.")
+        return False
+    os.replace(partial, archive)
+    return True
+
+
+def ensure_sra_archive(sample: Sample, sra_dir: Path, source: str = "aws") -> Path:
     run_dir = sra_dir / sample.run_accession
     archive = run_dir / f"{sample.run_accession}.sra"
     if archive.is_file() and archive.stat().st_size > 0:
         return archive
 
     run_dir.mkdir(parents=True, exist_ok=True)
+    if source == "aws" and download_from_aws(sample.run_accession, archive):
+        return archive
     run_command(
         [
             "prefetch",
@@ -145,9 +195,24 @@ def ensure_sra_archive(sample: Sample, sra_dir: Path) -> Path:
     return archive
 
 
-def compress_fastq(source: Path, destination: Path) -> Path:
+def compress_fastq(source: Path, destination: Path, threads: int = 1) -> Path:
     partial = destination.with_name(f"{destination.name}.partial")
     partial.unlink(missing_ok=True)
+    pigz = shutil.which("pigz")
+    if pigz is not None:
+        command = [pigz, "-6", "--processes", str(threads), "--stdout", str(source)]
+        print(f"\n$ {shlex.join(command)} > {shlex.quote(str(partial))}", flush=True)
+        try:
+            with partial.open("wb") as output_file:
+                subprocess.run(command, stdout=output_file, check=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            partial.unlink(missing_ok=True)
+            raise PreparationError(f"pigz could not compress {source}: {exc}") from exc
+        if partial.stat().st_size == 0:
+            partial.unlink(missing_ok=True)
+            raise PreparationError(f"Compression produced an empty file: {partial}")
+        return partial
+
     try:
         with source.open("rb") as input_file, gzip.open(
             partial, "wb", compresslevel=6
@@ -207,7 +272,7 @@ def convert_to_fastq(
 
         destinations = expected_fastqs(raw_dir, sample.run_accession)
         partials = [
-            compress_fastq(source, destination)
+            compress_fastq(source, destination, threads)
             for source, destination in zip(uncompressed_fastqs, destinations)
         ]
         committed: list[Path] = []
@@ -270,10 +335,11 @@ def process_sample(
     work_dir: Path,
     qc_dir: Path,
     threads: int,
+    source: str = "aws",
 ) -> None:
     fastqs = existing_fastq_pair(raw_dir, sample.run_accession)
     if fastqs is None:
-        archive = ensure_sra_archive(sample, sra_dir)
+        archive = ensure_sra_archive(sample, sra_dir, source)
         fastqs = convert_to_fastq(sample, archive, raw_dir, work_dir, threads)
     else:
         print(f"Paired FASTQ files already exist for {sample.run_accession}; skipping download.")
@@ -286,20 +352,28 @@ def print_dry_run(
     raw_dir: Path,
     qc_dir: Path,
     threads: int,
+    source: str = "aws",
 ) -> None:
+    compressor = "pigz" if shutil.which("pigz") else "Python gzip (install pigz to speed this up)"
     for sample in samples:
         accession = sample.run_accession
         fastqs = existing_fastq_pair(raw_dir, accession)
         if fastqs is None:
             archive = sra_dir / accession / f"{accession}.sra"
             if not archive.is_file():
-                print(
-                    f"\nWould run: prefetch {accession} -O "
-                    f"{sra_dir / accession} --max-size u"
-                )
+                if source == "aws":
+                    print(
+                        f"\nWould download {AWS_SRA_URL.format(accession=accession)} "
+                        f"with curl to {archive} (prefetch if that fails)"
+                    )
+                else:
+                    print(
+                        f"\nWould run: prefetch {accession} -O "
+                        f"{sra_dir / accession} --max-size u"
+                    )
             print(
                 f"Would convert {archive} with fasterq-dump --split-files "
-                f"(--threads {threads}) and gzip the paired FASTQ files."
+                f"(--threads {threads}) and compress the paired FASTQ files with {compressor}."
             )
             fastqs = expected_fastqs(raw_dir, accession)
         if not has_fastqc_reports(qc_dir, accession):
@@ -333,7 +407,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--threads",
         type=int,
         default=4,
-        help="Threads for fasterq-dump and FastQC (default: 4).",
+        help="Threads for fasterq-dump, pigz and FastQC (default: 4).",
+    )
+    parser.add_argument(
+        "--source",
+        choices=SOURCES,
+        default="aws",
+        help="Where to get .sra archives: NCBI's AWS mirror via curl, falling "
+        "back to prefetch (aws, default), or prefetch only.",
     )
     parser.add_argument(
         "--dry-run",
@@ -361,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{args.sample_sheet.resolve()}."
         )
         if args.dry_run:
-            print_dry_run(samples, sra_dir, raw_dir, qc_dir, args.threads)
+            print_dry_run(samples, sra_dir, raw_dir, qc_dir, args.threads, args.source)
             return 0
 
         missing_tools = available_tools()
@@ -380,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
                 work_dir,
                 qc_dir,
                 args.threads,
+                args.source,
             )
     except (PreparationError, OSError, subprocess.CalledProcessError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

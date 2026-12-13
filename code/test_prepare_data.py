@@ -100,6 +100,8 @@ class ProcessSampleTests(unittest.TestCase):
                         str(sample_sheet),
                         "--threads",
                         "2",
+                        "--source",
+                        "prefetch",
                         "--dry-run",
                     ]
                 )
@@ -107,6 +109,17 @@ class ProcessSampleTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertIn("Would run: prefetch SRR123", output.getvalue())
             self.assertIn("Would run FastQC", output.getvalue())
+
+    def test_dry_run_defaults_to_aws(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            sample_sheet = LoadSamplesTests().write_sheet(
+                directory,
+                [{"run_accession": "SRR123", "geo_series": "GSE67587", "library_layout": "PAIRED"}],
+            )
+            output = StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main(["--sample-sheet", str(sample_sheet), "--dry-run"]), 0)
+            self.assertIn("sra-pub-run-odp.s3.amazonaws.com/sra/SRR123/SRR123", output.getvalue())
 
     def test_downloads_converts_compresses_and_runs_fastqc(self) -> None:
         sample = Sample("SRR123", "GSE67587")
@@ -117,7 +130,7 @@ class ProcessSampleTests(unittest.TestCase):
             work_dir = root / "work"
             qc_dir = root / "qc"
 
-            def mock_run(command: list[str], check: bool) -> None:
+            def mock_run(command: list[str], check: bool, **kwargs) -> None:
                 if command[0] == "prefetch":
                     run_dir = Path(command[command.index("-O") + 1])
                     run_dir.mkdir(parents=True, exist_ok=True)
@@ -137,10 +150,13 @@ class ProcessSampleTests(unittest.TestCase):
                 else:
                     self.fail(f"Unexpected command: {command[0]}")
 
-            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run:
+            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
+                "prepare_data.shutil.which", return_value=None
+            ):
                 with redirect_stdout(StringIO()):
                     process_sample(
-                        sample, sra_dir, raw_dir, work_dir, qc_dir, threads=2
+                        sample, sra_dir, raw_dir, work_dir, qc_dir, threads=2,
+                        source="prefetch",
                     )
 
             for read in (1, 2):
@@ -163,6 +179,62 @@ class ProcessSampleTests(unittest.TestCase):
                         sample, sra_dir, raw_dir, work_dir, qc_dir, threads=2
                     )
             rerun.assert_not_called()
+
+    def test_aws_download_and_pigz_compression(self) -> None:
+        sample = Sample("SRR123", "GSE67587")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def mock_run(command: list[str], check: bool, **kwargs) -> None:
+                if command[0] == "curl":
+                    Path(command[command.index("--output") + 1]).write_bytes(b"sra")
+                elif command[0] == "fasterq-dump":
+                    output_dir = Path(command[command.index("--outdir") + 1])
+                    for read in (1, 2):
+                        (output_dir / f"SRR123_{read}.fastq").write_bytes(b"@r\nA\n+\n!\n")
+                elif command[0] == "/usr/bin/pigz":
+                    self.assertIn("4", command)
+                    kwargs["stdout"].write(gzip.compress(Path(command[-1]).read_bytes()))
+                elif command[0] == "fastqc":
+                    output_dir = Path(command[command.index("--outdir") + 1])
+                    for read in (1, 2):
+                        (output_dir / f"SRR123_{read}_fastqc.html").write_text("x")
+                else:
+                    self.fail(f"Unexpected command: {command[0]}")
+
+            which = lambda tool: {"curl": "/usr/bin/curl", "pigz": "/usr/bin/pigz"}.get(tool)
+            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
+                "prepare_data.shutil.which", side_effect=which
+            ):
+                with redirect_stdout(StringIO()):
+                    process_sample(sample, root / "sra", root / "raw", root / "work", root / "qc", threads=4)
+
+            self.assertEqual(
+                [call.args[0][0] for call in run.call_args_list],
+                ["curl", "fasterq-dump", "/usr/bin/pigz", "/usr/bin/pigz", "fastqc"],
+            )
+            self.assertTrue((root / "sra" / "SRR123" / "SRR123.sra").is_file())
+            with gzip.open(root / "raw" / "SRR123_2.fastq.gz", "rb") as handle:
+                self.assertEqual(handle.read(), b"@r\nA\n+\n!\n")
+
+    def test_failed_aws_download_falls_back_to_prefetch(self) -> None:
+        import subprocess
+        from prepare_data import ensure_sra_archive
+
+        with tempfile.TemporaryDirectory() as directory:
+            def mock_run(command: list[str], check: bool, **kwargs) -> None:
+                if command[0] == "curl":
+                    raise subprocess.CalledProcessError(22, command)
+                run_dir = Path(command[command.index("-O") + 1])
+                (run_dir / "SRR123.sra").write_bytes(b"from prefetch")
+
+            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
+                "prepare_data.shutil.which", return_value="/usr/bin/curl"
+            ):
+                with redirect_stdout(StringIO()):
+                    archive = ensure_sra_archive(Sample("SRR123", "GSE67587"), Path(directory))
+            self.assertEqual(archive.read_bytes(), b"from prefetch")
+            self.assertEqual([c.args[0][0] for c in run.call_args_list], ["curl", "prefetch"])
 
     def test_rejects_a_partial_existing_pair(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
