@@ -7,6 +7,36 @@ paired-end runs to gzipped FASTQ with `fasterq-dump`, and runs FastQC. It uses
 only Python's standard library; SRA Toolkit and FastQC must be installed and
 available on `PATH`.
 
+## Faster alternative: download from ENA
+
+`download_ena.py` downloads the ready-made `.fastq.gz` files that ENA serves
+for the same SRA runs, checks each file's size and MD5 against ENA, and writes
+the same file names to `data/raw/`. It skips `prefetch`, `fasterq-dump` and
+recompression, downloads several files at once, and resumes interrupted
+downloads from `.partial` files. It uses only Python's standard library and
+does not run FastQC (QC is a separate step).
+
+The sample sheet now lists 20 runs: the 18 assignment runs and the two
+*D. melanogaster* runs of GSE99545. Files already in `data/raw/`, including
+those made by `prepare_data.py`, are skipped.
+
+```sh
+python3 code/download_ena.py --dry-run            # list what is missing
+python3 code/download_ena.py --jobs 4             # download all missing runs
+python3 code/download_ena.py --runs SRR1952776 SRR1952777   # only these runs
+```
+
+Rerun the same command after an interruption; it resumes. `--verify-existing`
+also checks MD5 of files already present. Files recompressed by
+`prepare_data.py` never match ENA's MD5 and are reported, not deleted.
+
+If Python reports `CERTIFICATE_VERIFY_FAILED`, set the CA bundle, e.g.
+`SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` (Linux) or
+`SSL_CERT_FILE=/etc/ssl/cert.pem` (macOS).
+
+Run long downloads inside `tmux` or `nohup`. On a JupyterHub server, an idle
+server may be stopped, which ends every process in it.
+
 ## Running the 18-run download
 
 The sample sheet already contains all 18 runs (six from each GEO series).

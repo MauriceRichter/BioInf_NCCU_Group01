@@ -19,7 +19,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SAMPLE_SHEET = PROJECT_ROOT / "data" / "metadata" / "sample_sheet_template.csv"
-SUPPORTED_SERIES = {"GSE67587", "GSE67861", "GSE67862"}
+SUPPORTED_SERIES = {"GSE67587", "GSE67861", "GSE67862", "GSE99545"}
 RUN_ACCESSION_PATTERN = re.compile(r"^(?:SRR|ERR|DRR)\d+$")
 REQUIRED_TOOLS = ("prefetch", "fasterq-dump", "fastqc")
 
