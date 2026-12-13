@@ -1,17 +1,30 @@
 # Sample metadata
 
-Use `sample_sheet_template.csv` as the input for the data-preparation script.
-It is populated with all 18 SRA runs: six runs (three male and three female
-biological replicates) from each of the three GEO series. The run/GSM mappings
-and sample descriptions were cross-checked against GEO series metadata and the
-ENA run records linked to their BioProjects.
+Use `sample_sheet_template.csv` as the input for the download scripts
+(`code/prepare_data.py` or `code/download_ena.py`). It lists 20 paired-end
+SRA runs: the 18 runs of the three assignment GEO series plus the two
+*D. melanogaster* runs of GSE99545, which the paper uses as the outgroup.
 
-Each row represents one SRA **run**. The preparation script expects paired-end
-reads (`PAIRED` or `PAIRED-END`). The `fastq_1` and `fastq_2` fields are the
-expected output filenames.
+Each row represents one SRA **run**. The `fastq_1` and `fastq_2` fields are
+the expected output filenames.
 
-The sheet includes all three replicates of each sex from each series. Do not
-infer replicate labels from file names alone.
+## Replicate structure: runs are sequencing lanes
+
+The paper's Methods state that the six barcoded libraries of each series were
+pooled and sequenced on three lanes, and that the three lanes were used as
+**technical replicates** for NOISeq. GEO labels these runs `rep1`–`rep3`, so:
+
+- `library_id` names one library (species, population, sex), e.g. `Dsec_TW_M`.
+- `lane` is the lane number (GEO's `rep1`–`rep3`). Runs that share a
+  `library_id` are technical replicates of the same library, **not**
+  biological replicates.
+- *D. melanogaster* (GSE99545) has one lane per sex; the paper simulated its
+  technical replicates with NOISeq-sim.
+- The paper treats the two *D. sechellia* strains (Taiwan `Tuson`, Japan
+  `k-s10`) as two biological replicates of *D. sechellia*.
+
+For a count-based model such as DESeq2, sum the lanes of each library first
+(for example with DESeq2's `collapseReplicates` and `library_id`).
 
 Sources:
 
@@ -21,3 +34,6 @@ Sources:
   SRA BioProject [PRJNA281082](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA281082).
 - [GSE67862 (D. simulans, Japan)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862);
   SRA BioProject [PRJNA281084](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA281084).
+- [GSE99545 (D. melanogaster, Taiwan)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545);
+  SRA BioProject [PRJNA388757](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA388757).
+- Shiao et al. (2015), Methods: lanes used as technical replicates.
