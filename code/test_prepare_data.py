@@ -254,6 +254,26 @@ class ProcessSampleTests(unittest.TestCase):
             self.assertEqual(archive.read_bytes(), b"nested archive")
             self.assertFalse((Path(directory) / "SRR123" / "SRR123").exists())
 
+    def test_work_dir_option_is_passed_to_fasterq_dump(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample_sheet = LoadSamplesTests().write_sheet(
+                directory,
+                [{"run_accession": "SRR123", "geo_series": "GSE67587", "library_layout": "PAIRED"}],
+            )
+            seen: list[str] = []
+
+            def fake_process(sample, sra_dir, raw_dir, work_dir, qc_dir, threads, source):
+                seen.append(str(work_dir))
+
+            with patch("prepare_data.process_sample", side_effect=fake_process), patch(
+                "prepare_data.available_tools", return_value=[]
+            ):
+                with redirect_stdout(StringIO()):
+                    code = main(["--sample-sheet", str(sample_sheet), "--work-dir", str(root / "scratch")])
+            self.assertEqual(code, 0)
+            self.assertEqual(seen, [str((root / "scratch").resolve())])
+
     def test_rejects_a_partial_existing_pair(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             raw_dir = Path(directory)

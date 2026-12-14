@@ -16,6 +16,15 @@ available on `PATH`.
   On the AUP server install it with
   `pixi global install --channel https://prefix.dev/conda-forge pigz`.
 
+- **Scratch folder:** `fasterq-dump` writes temporary and uncompressed files
+  (about 30-40 GB per run) to `data/processed/fasterq_tmp/` by default.
+  `--work-dir /tmp/fasterq` puts them on the server's local disk instead; only
+  the final `.fastq.gz` files are written to `data/raw/`. On the AUP server
+  the home folder is network storage (NAS): with three conversions at once,
+  `top` showed the CPU about 84% idle and 16% waiting for disk, so running
+  several copies in parallel did not help. `/tmp` is shared and had about
+  165 GB free, so use it for one run at a time.
+
 Timing on the AUP server (file timestamps, December 2026): downloading one
 `.sra` archive took 4-5 minutes with either `prefetch` or the AWS mirror, so
 download was not the bottleneck. Conversion plus compression took 36-77
@@ -24,7 +33,7 @@ and 8 threads.
 
 ```sh
 python3 code/prepare_data.py --dry-run
-python3 code/prepare_data.py --threads 8
+python3 code/prepare_data.py --threads 8 --work-dir /tmp/fasterq
 ```
 
 ## Alternative: download from ENA

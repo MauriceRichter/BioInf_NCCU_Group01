@@ -24,6 +24,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SAMPLE_SHEET = PROJECT_ROOT / "data" / "metadata" / "sample_sheet_template.csv"
+DEFAULT_WORK_DIR = PROJECT_ROOT / "data" / "processed" / "fasterq_tmp"
 SUPPORTED_SERIES = {"GSE67587", "GSE67861", "GSE67862", "GSE99545"}
 RUN_ACCESSION_PATTERN = re.compile(r"^(?:SRR|ERR|DRR)\d+$")
 REQUIRED_TOOLS = ("prefetch", "fasterq-dump", "fastqc")
@@ -425,6 +426,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "mirror via curl with prefetch as the fallback (aws).",
     )
     parser.add_argument(
+        "--work-dir",
+        type=Path,
+        default=DEFAULT_WORK_DIR,
+        help="Scratch folder for fasterq-dump's temporary and uncompressed "
+        "files, about 30-40 GB per run while it is converted (default: "
+        f"{DEFAULT_WORK_DIR}). A local disk such as /tmp/fasterq is much faster "
+        "than network storage; the final .fastq.gz files still go to data/raw/.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Validate the sample sheet and print planned commands without running them.",
@@ -442,9 +452,10 @@ def main(argv: list[str] | None = None) -> int:
         samples = load_samples(args.sample_sheet.resolve())
         sra_dir = PROJECT_ROOT / "data" / "sra"
         raw_dir = PROJECT_ROOT / "data" / "raw"
-        work_dir = PROJECT_ROOT / "data" / "processed" / "fasterq_tmp"
+        work_dir = args.work_dir.resolve()
         qc_dir = PROJECT_ROOT / "results" / "qc" / "fastqc"
 
+        print(f"Temporary conversion files go to {work_dir}.")
         print(
             f"Validated {len(samples)} paired-end run(s) from "
             f"{args.sample_sheet.resolve()}."
