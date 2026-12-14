@@ -7,19 +7,20 @@ runs to gzipped FASTQ with `fasterq-dump`, and runs FastQC. It uses only
 Python's standard library; SRA Toolkit and FastQC must be installed and
 available on `PATH`.
 
-- **Download source:** by default (`--source aws`) the archive is fetched with
-  `curl` from NCBI's public AWS mirror of SRA
-  (`https://sra-pub-run-odp.s3.amazonaws.com/sra/<run>/<run>`; same data, no
-  account needed). If `curl` is missing or the download fails, it falls back to
-  `prefetch`. `--source prefetch` uses `prefetch` only. An interrupted AWS
-  download resumes from its `.sra.partial` file.
+- **Download source:** by default the archive is fetched with `prefetch`.
+  `--source aws` instead downloads it with `curl` from NCBI's public AWS mirror
+  of SRA (`https://sra-pub-run-odp.s3.amazonaws.com/sra/<run>/<run>`; same
+  data, no account needed) and falls back to `prefetch` if that fails.
 - **Compression:** if `pigz` is on `PATH`, FASTQ files are compressed with
   `pigz --processes <threads>`; otherwise with Python's single-threaded gzip.
-  Install it with `conda install -c conda-forge pigz`.
+  On the AUP server install it with
+  `pixi global install --channel https://prefix.dev/conda-forge pigz`.
 
-Speed test on the course AUP server (first 10 MB of SRR1952773, December
-2026): AWS mirror about 3.7 MB/s; ENA about 0.47 MB/s for one connection, and
-much slower per connection when four ran at once.
+Timing on the AUP server (file timestamps, December 2026): downloading one
+`.sra` archive took 4-5 minutes with either `prefetch` or the AWS mirror, so
+download was not the bottleneck. Conversion plus compression took 36-77
+minutes per run with Python gzip and 4 threads, and 23-26 minutes with pigz
+and 8 threads.
 
 ```sh
 python3 code/prepare_data.py --dry-run
@@ -28,9 +29,9 @@ python3 code/prepare_data.py --threads 8
 
 ## Alternative: download from ENA
 
-On the AUP server this was about eight times slower than the AWS mirror (see
-above), and ENA's metadata API returned HTTP 500 errors during testing. Keep it
-as a backup.
+On the AUP server a 10 MB test from ENA ran at about 0.47 MB/s versus 3.7
+MB/s from the AWS mirror, and ENA's metadata API returned HTTP 500 errors
+during testing. Keep it as a backup.
 
 `download_ena.py` downloads the ready-made `.fastq.gz` files that ENA serves
 for the same SRA runs, checks each file's size and MD5 against ENA, and writes

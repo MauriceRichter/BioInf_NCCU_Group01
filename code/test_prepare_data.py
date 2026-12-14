@@ -100,8 +100,6 @@ class ProcessSampleTests(unittest.TestCase):
                         str(sample_sheet),
                         "--threads",
                         "2",
-                        "--source",
-                        "prefetch",
                         "--dry-run",
                     ]
                 )
@@ -110,7 +108,7 @@ class ProcessSampleTests(unittest.TestCase):
             self.assertIn("Would run: prefetch SRR123", output.getvalue())
             self.assertIn("Would run FastQC", output.getvalue())
 
-    def test_dry_run_defaults_to_aws(self) -> None:
+    def test_dry_run_with_aws_source(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             sample_sheet = LoadSamplesTests().write_sheet(
                 directory,
@@ -118,7 +116,7 @@ class ProcessSampleTests(unittest.TestCase):
             )
             output = StringIO()
             with redirect_stdout(output):
-                self.assertEqual(main(["--sample-sheet", str(sample_sheet), "--dry-run"]), 0)
+                self.assertEqual(main(["--sample-sheet", str(sample_sheet), "--source", "aws", "--dry-run"]), 0)
             self.assertIn("sra-pub-run-odp.s3.amazonaws.com/sra/SRR123/SRR123", output.getvalue())
 
     def test_downloads_converts_compresses_and_runs_fastqc(self) -> None:
@@ -207,7 +205,8 @@ class ProcessSampleTests(unittest.TestCase):
                 "prepare_data.shutil.which", side_effect=which
             ):
                 with redirect_stdout(StringIO()):
-                    process_sample(sample, root / "sra", root / "raw", root / "work", root / "qc", threads=4)
+                    process_sample(sample, root / "sra", root / "raw", root / "work", root / "qc", threads=4,
+                                   source="aws")
 
             self.assertEqual(
                 [call.args[0][0] for call in run.call_args_list],
@@ -232,9 +231,28 @@ class ProcessSampleTests(unittest.TestCase):
                 "prepare_data.shutil.which", return_value="/usr/bin/curl"
             ):
                 with redirect_stdout(StringIO()):
-                    archive = ensure_sra_archive(Sample("SRR123", "GSE67587"), Path(directory))
+                    archive = ensure_sra_archive(
+                        Sample("SRR123", "GSE67587"), Path(directory), source="aws"
+                    )
             self.assertEqual(archive.read_bytes(), b"from prefetch")
             self.assertEqual([c.args[0][0] for c in run.call_args_list], ["curl", "prefetch"])
+
+    def test_moves_a_nested_prefetch_archive_up(self) -> None:
+        from prepare_data import ensure_sra_archive
+
+        with tempfile.TemporaryDirectory() as directory:
+            def mock_run(command: list[str], check: bool, **kwargs) -> None:
+                nested = Path(command[command.index("-O") + 1]) / "SRR123"
+                nested.mkdir(parents=True)
+                (nested / "SRR123.sra").write_bytes(b"nested archive")
+                (nested / "SRR123.sra.prf").write_bytes(b"")
+
+            with patch("prepare_data.subprocess.run", side_effect=mock_run):
+                with redirect_stdout(StringIO()):
+                    archive = ensure_sra_archive(Sample("SRR123", "GSE67587"), Path(directory))
+            self.assertEqual(archive, Path(directory) / "SRR123" / "SRR123.sra")
+            self.assertEqual(archive.read_bytes(), b"nested archive")
+            self.assertFalse((Path(directory) / "SRR123" / "SRR123").exists())
 
     def test_rejects_a_partial_existing_pair(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

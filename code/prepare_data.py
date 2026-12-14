@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Download SRA runs, convert paired-end reads, and run FastQC.
 
-SRA archives are fetched from NCBI's public AWS mirror with curl (faster than
-prefetch on the course server); prefetch is the fallback. FASTQ files are
-compressed with pigz when it is installed.
+SRA archives are fetched with prefetch by default; ``--source aws`` downloads
+them with curl from NCBI's public AWS mirror instead (prefetch is then the
+fallback). FASTQ files are compressed with pigz when it is installed.
 """
 
 from __future__ import annotations
@@ -169,7 +169,7 @@ def download_from_aws(accession: str, archive: Path) -> bool:
     return True
 
 
-def ensure_sra_archive(sample: Sample, sra_dir: Path, source: str = "aws") -> Path:
+def ensure_sra_archive(sample: Sample, sra_dir: Path, source: str = "prefetch") -> Path:
     run_dir = sra_dir / sample.run_accession
     archive = run_dir / f"{sample.run_accession}.sra"
     if archive.is_file() and archive.stat().st_size > 0:
@@ -188,6 +188,14 @@ def ensure_sra_archive(sample: Sample, sra_dir: Path, source: str = "aws") -> Pa
             "u",
         ]
     )
+    nested = run_dir / sample.run_accession / archive.name
+    if not archive.is_file() and nested.is_file():
+        # Some prefetch versions write <out>/<run>/<run>.sra even when -O
+        # already names the run's folder; move it up to the expected place.
+        os.replace(nested, archive)
+        for leftover in nested.parent.iterdir():
+            leftover.unlink()
+        nested.parent.rmdir()
     if not archive.is_file() or archive.stat().st_size == 0:
         raise PreparationError(
             f"prefetch completed but the expected archive was not created: {archive}"
@@ -335,7 +343,7 @@ def process_sample(
     work_dir: Path,
     qc_dir: Path,
     threads: int,
-    source: str = "aws",
+    source: str = "prefetch",
 ) -> None:
     fastqs = existing_fastq_pair(raw_dir, sample.run_accession)
     if fastqs is None:
@@ -352,7 +360,7 @@ def print_dry_run(
     raw_dir: Path,
     qc_dir: Path,
     threads: int,
-    source: str = "aws",
+    source: str = "prefetch",
 ) -> None:
     compressor = "pigz" if shutil.which("pigz") else "Python gzip (install pigz to speed this up)"
     for sample in samples:
@@ -412,9 +420,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--source",
         choices=SOURCES,
-        default="aws",
-        help="Where to get .sra archives: NCBI's AWS mirror via curl, falling "
-        "back to prefetch (aws, default), or prefetch only.",
+        default="prefetch",
+        help="Where to get .sra archives: prefetch (default), or NCBI's AWS "
+        "mirror via curl with prefetch as the fallback (aws).",
     )
     parser.add_argument(
         "--dry-run",
