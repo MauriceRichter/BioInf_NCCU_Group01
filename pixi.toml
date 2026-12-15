@@ -1,0 +1,39 @@
+# Project environment for the RNA-seq analysis.
+#
+# `pixi install` creates an isolated environment in .pixi/ inside this
+# repository. It does not change the system Python, Homebrew, conda, or tools
+# installed with `pixi global install`.
+#
+# Exact versions are recorded in pixi.lock; commit both files so that every
+# machine (Mac and the AMD AUP server) installs the same versions.
+
+[workspace]
+name = "bioinf-nccu-group01"
+description = "Reproduce Shiao et al. 2015 antennal RNA-seq analysis of Drosophila"
+# prefix.dev mirrors: the AUP server's default conda mirror returns HTTP 403.
+channels = ["https://prefix.dev/conda-forge", "https://prefix.dev/bioconda"]
+platforms = ["linux-64", "osx-arm64"]
+
+[dependencies]
+python = "3.12.*"
+
+# 1-2. Download and read QC
+sra-tools = ">=3.1"
+pigz = "*"
+fastqc = "*"
+multiqc = "*"
+
+# 3-5. Reference preparation, alignment and counting
+gffread = "*"
+hisat2 = "*"
+samtools = "*"
+subread = "*"          # provides featureCounts
+
+# 7-8. Differential expression and plots (R)
+r-base = "4.*"
+bioconductor-noiseq = "*"
+bioconductor-deseq2 = "*"
+
+[tasks]
+test = { cmd = "python -m unittest", cwd = "code" }
+check-tools = "prefetch --version && fasterq-dump --version && pigz --version && fastqc --version && multiqc --version && gffread --version && hisat2 --version | head -n 1 && samtools --version | head -n 1 && featureCounts -v && Rscript -e 'suppressMessages({library(NOISeq); library(DESeq2)}); cat(\"NOISeq\", as.character(packageVersion(\"NOISeq\")), \"DESeq2\", as.character(packageVersion(\"DESeq2\")), \"\\n\")'"
