@@ -7,7 +7,6 @@
 | `dmel_counts.tsv` | *D. melanogaster*, 2 runs |
 | `dsec_counts.tsv` | *D. sechellia*, 12 runs |
 | `dsim_counts.tsv` | *D. simulans*, 6 runs |
-| `alignment_summary.tsv` | read pairs and alignment rate per run |
 
 Format (tab-separated):
 
@@ -32,7 +31,7 @@ The sample sheet on `Maurice_Dev` is out of date, and the count tables follow th
 
 **When**
 
-- **Test-data version** (first 100,000 read pairs per run): ready now, same format as the final one. I will put it in `results/counts/` (proposed) on `yunyi_Dev`.
-- **Full-data version**: after the AUP run finishes; I'll let you know.
+- **Test-data version** (first 100,000 read pairs per run): in `results/counts/test/` on `yunyi_Dev`, same format as the final one. You can start with it now.
+- **Full-data version**: I am now running **1 of the 20 runs** on the AUP server to measure how long one run takes. From that I will estimate the time for all 20 runs (my rough guess: several hours, possibly up to half a day) and send you an expected date. I'll tell you when the tables are in the repo.
 
 **Good to know**: only 10,022 orthologs have IDs in all three annotations, and library sizes differ a lot between samples (Taiwan Dsec has many rRNA reads).
