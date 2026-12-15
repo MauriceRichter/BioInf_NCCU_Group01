@@ -74,6 +74,33 @@ reports.
 Keep additional scripts and notebooks in this folder. The later stages are
 planned, not yet implemented or run.
 
+## Step 6: Merge ortholog counts
+
+`merge_ortholog_counts.py` joins the per-species featureCounts TSV files using
+the `#gene,Dmel,Dsec,Dsim` columns in the instructor ortholog CSV. It uses
+`run_accession` and `species` from the sample sheet to identify and order the
+count columns. FeatureCounts sample columns must contain their run accession
+(usually in the BAM filename).
+
+Run it from the project root once all three count tables and the complete
+sample sheet are available:
+
+```sh
+python3 code/merge_ortholog_counts.py \
+  --dmel-counts results/counts/Dmel_counts.tsv \
+  --dsec-counts results/counts/Dsec_counts.tsv \
+  --dsim-counts results/counts/Dsim_counts.tsv \
+  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
+```
+
+The merged raw integer matrix is written to
+`results/counts/ortholog_counts.tsv` (one ortholog per row and one run per
+sample column). Orthologs with a blank species ID or a species gene ID absent
+from its count table are excluded rather than assigned a false zero; their
+IDs and reasons are written to `results/counts/ortholog_counts_excluded.tsv`.
+The script requires the sample sheet to contain samples from Dmel, Dsec, and
+Dsim, and verifies that the featureCounts sample columns match it exactly.
+
 ## Analysis steps
 
 1. **Data preparation:** Download and convert SRA runs, then run FastQC using
