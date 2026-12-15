@@ -1,4 +1,4 @@
-"""Tests for s3_prepare_reference.py and s4_align_and_count.py.
+"""Tests for s3_prepare_reference.py and s4_s5_align_and_count.py.
 
 The alignment tests use small fake hisat2, samtools and featureCounts scripts,
 so they run in seconds and need neither the real tools nor real data.
@@ -15,7 +15,7 @@ import textwrap
 import unittest
 from pathlib import Path
 
-import s4_align_and_count as aac
+import s4_s5_align_and_count as aac
 import s3_prepare_reference as pr
 
 PROJECT_SHEET = Path(__file__).resolve().parents[1] / "data" / "metadata" / "sample_sheet_template.csv"
