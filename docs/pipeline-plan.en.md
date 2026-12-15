@@ -8,8 +8,10 @@
 
 ## 0. Goal in one sentence
 
-Find genes in *D. sechellia* (Dsec) antennae whose expression differs clearly from both *D. simulans* (Dsim) and *D. melanogaster* (Dmel).
-Then check whether chemosensory genes (Obp, Or, Ir, Gr) are over-represented among them, and compare with the paper's 231 genes.
+Compare gene expression in *D. sechellia* (Dsec) antennae between Japanese
+Dsec and Japanese *D. simulans* (Dsim), and between Taiwan and Japan Dsec.
+Then check whether chemosensory genes (Obp, Or, Ir, Gr) are over-represented
+among the differences and compare with the paper's 231 genes as a benchmark.
 
 ## 1. Current status (2026-12-15)
 
@@ -18,7 +20,8 @@ Then check whether chemosensory genes (Obp, Or, Ir, Gr) are over-represented amo
 | 1 Download FASTQ | Mostly done on AUP (count to be confirmed); small test data on the Mac in `data/test/raw/` (first 100,000 read pairs per run) |
 | 2 Quality control | `prepare_data.py` runs FastQC during download; MultiQC summary not done yet |
 | 3 Reference genome | Downloaded on the Mac to `data/reference/<species>/` (FASTA + GFF), sources recorded in `SOURCES.tsv`; GFF → GTF conversion and index building not done; not yet downloaded on AUP |
-| 4–8 | Not started, **no results yet** |
+| 4–5 | Not run, **no results yet** |
+| 6–7 | Scripts prepared, not run on real count tables |
 | Environment | `pixi.toml` / `pixi.lock` created; all tools run on the Mac; not yet tried on AUP |
 
 ## 2. Overall pipeline: inputs, outputs, and storage location for each step
@@ -26,13 +29,13 @@ Then check whether chemosensory genes (Obp, Or, Ir, Gr) are over-represented amo
 | # | Step | Input | Output (location) | Tool | Language |
 |---|---|---|---|---|---|
 | 0 | Sample sheet | GEO / SRA | `data/metadata/sample_sheet_template.csv` | Written by hand | — |
-| 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (40 files, ~120 GB) | prefetch, fasterq-dump | Python |
+| 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (36 files, ~100 GB for 18 runs) | prefetch, fasterq-dump | Python |
 | 2 | Quality control | FASTQ | `results/qc/fastqc/*.html`, `results/qc/multiqc_report.html` | FastQC, MultiQC | Command line |
 | 3 | Reference genome | FlyBase (s3ftp) | FASTA and GFF in `data/reference/<species>/` → `.gtf` → HISAT2 index | gffread, hisat2-build | Command line |
-| 4 | Alignment | FASTQ + that species' index | `data/processed/alignments/SRR*.bam` (several GB per run); alignment rates written to `results/qc/` | HISAT2, samtools | Command line |
-| 5 | Counting | BAM + that species' GTF | `results/counts/<species>_counts.tsv` (rows = genes, columns = runs) | featureCounts | Command line |
-| 6 | Merging | Three count tables + ortholog CSV + sample sheet | `results/counts/ortholog_counts.tsv` (rows = orthologs, columns = samples) | Our own code | Python |
-| 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | NOISeq / DESeq2 | R |
+| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default output; configurable); alignment rates under the same output root | HISAT2, samtools | Command line |
+| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (default output; rows = genes, columns = runs) | featureCounts | Command line |
+| 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`03_merge_orthologs.py`](../code/03_merge_orthologs.py) | Python |
+| 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`04_differential_expression.R`](../code/04_differential_expression.R) | NOISeq + DESeq2 |
 | 8 | Interpretation | DEGs + chemosensory gene list + paper's 231 genes | Enrichment tests, comparison tables; figures in `results/figures/` | Fisher's test, plotting | R or Python |
 
 Steps 3–5 are done once per species: each species' reads are aligned only to **its own** genome.
@@ -50,18 +53,14 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 
 ### How the scripts fit together (recommendation)
 
-```
-code/
-  prepare_data.py               Steps 1–2 (exists)
-  download_reference.py         First half of step 3 (exists)
-  make_test_data.py             Small test data (exists)
-  01_prepare_reference.sh       Second half of step 3: GFF → GTF, build HISAT2 index
-  02_align_and_count.sh         Steps 4–5
-  03_merge_orthologs.py         Step 6
-  04_differential_expression.R  Step 7
-  05_enrichment_and_plots.R     Step 8
-run_all.sh                      Calls each of the above in order; --raw-dir data/test/raw runs the small data
-```
+- [`prepare_data.py`](../code/prepare_data.py) — Steps 1–2.
+- `download_reference.py` and `01_prepare_reference.sh` — Step 3.
+- `02_align_and_count.sh` — Steps 4–5.
+- [`03_merge_orthologs.py`](../code/03_merge_orthologs.py) — Step 6.
+- [`04_differential_expression.R`](../code/04_differential_expression.R) — Step 7.
+- `05_enrichment_and_plots.R` — Step 8.
+- `run_all.sh` — calls the pipeline scripts in order; `--raw-dir data/test/raw`
+  selects the small test data.
 
 - **Each step reads only the files written by the previous step**: Python and R communicate through TSV tables and do not call each other directly.
 - **Run every command inside the pixi environment** (`pixi run ...`) so the Mac and AUP use the same tool versions.
@@ -95,11 +94,16 @@ run_all.sh                      Calls each of the above in order; --raw-dir data
   - The paper's data is Illumina from around 2012, so it is likely unstranded (`-s 0`), but this must be tested.
 - Count **per run (lane)** first; don't merge lanes early. NOISeq and DESeq2 handle lanes differently (see section 4).
 
-### Step 6: Merging the three species
+### Step 6: Merging ortholog counts
 
-- Use the ortholog CSV (`#gene,Dmel,Dsec,Dsim`) to align the three count tables.
-- Genes not in the CSV are excluded; the few CSV IDs that don't match should be listed and recorded.
-- The output should carry sample information (species, strain, sex, library_id, lane) for use in step 7.
+- For the selected 18-run scope, merge the Dsec and Dsim count tables using
+  their columns in the ortholog CSV (`#gene,Dmel,Dsec,Dsim`). Dmel counts are
+  optional and are not needed for the two project comparisons.
+- The merger excludes ortholog rows whose required Dsec/Dsim IDs are blank or
+  absent from that species' count table, and records the reason. A zero count
+  remains distinct from an absent gene ID.
+- The merged matrix columns are run accessions. Step 7 joins the sample sheet
+  on `run_accession` to retrieve species, population, sex, and `library_id`.
 
 ## 4. Experimental design and NOISeq vs DESeq2
 
@@ -111,7 +115,7 @@ rep1–3 are three lanes of the same library, i.e. technical replicates. The num
 |---|---|---|
 | Dsec (Taiwan Tuson + Japan k-s10) | 2 | 3 |
 | Dsim (Japan) | 1 | 3 |
-| Dmel (Taiwan) | 1 | 1 |
+| Dmel (optional; outside current 18-run scope) | 1 | 1 |
 
 ### 4.2 The paper's comparisons (source in `AGENTS.md`)
 
@@ -138,12 +142,31 @@ So each comparison is really "2 Dsec libraries" vs "1 Dsim library" or "1 Dmel l
 2. **Does each group have enough biological replicates?** No. Dsim and Dmel each have only 1 per sex, so DESeq2 has a weak basis for estimating variation.
 3. **How are lanes handled?** NOISeq can follow the paper; DESeq2 needs lanes merged first.
 
-### 4.5 My recommendation (not decided; needs agreement from yunyi and the team)
+### 4.5 Earlier recommendation (superseded by section 4.5.1)
 
 - **NOISeq as the main reproduction analysis**: run the 4 comparisons as in the paper, take the intersection, and compare with the 231 genes.
 - **DESeq2 as an extension**: the same 4 comparisons with lanes merged first. The report should explain the 2 vs 1 limitation and look at how much the two methods' gene lists overlap.
   - **Optional variant**: put males and females in one model, e.g. `~ sex + species`, so each species has more samples for estimating variation. But this is no longer the paper's design; it can only be an extension and cannot be compared directly with the 231 genes.
 - **Why this decision can wait**: steps 1–6 are the same whichever method we choose, and the resulting count tables work for both. They only diverge at step 7. So **we can go ahead and write steps 3–6 now**.
+
+### 4.5.1 Step 7 implementation choice (2026-12-15)
+
+For the current project scope, step 7 compares Dsec Japan with Dsim Japan and
+Dsec Taiwan with Dsec Japan; Dmel is not included in these contrasts. The
+implementation in [`04_differential_expression.R`](../code/04_differential_expression.R)
+provides both methods:
+
+- NOISeq runs each contrast separately by sex, uses lane-level counts as
+  technical replicates, upper-quartile normalization, and no length
+  correction. These are exploratory count-based results, not a reproduction
+  of the paper's Cufflinks-FPKM analysis.
+- DESeq2 sums runs sharing `library_id` before testing and fits
+  `~ sex + population + species` to the project samples. Its two contrasts
+  are shared across sexes and assume no sex-by-group interaction. With few
+  independent libraries, results need cautious interpretation.
+
+The decision to report both methods does not settle a final significance
+threshold; the script retains full results and does not apply a DESeq2 cutoff.
 
 ### 4.6 To check (for Codex)
 
@@ -175,7 +198,8 @@ The instructor only wrote "On-line demo"; we need to ask how much to show. Curre
 
 1. Write steps 3–5 on the small test data (GFF → GTF, index, alignment, counting), confirming strandedness and chromosome names along the way.
 2. In parallel, do the FPKM experiment in section 5 to get the code for steps 6–8 working.
-3. Decide on NOISeq / DESeq2 (or both), the Dsim version, and whether to include Dmel.
+3. Use the Step 7 choices documented in section 4.5.1; still confirm the Dsim
+   reference version and the final sample metadata.
 4. On AUP, run `pixi install --locked` and run steps 3–8 on the full data.
 5. Extension analyses, demo, README and reproduction steps, slides.
 

@@ -161,6 +161,12 @@ def load_count_table(
 
     if tuple(normalized_header[:6]) == FEATURECOUNTS_ANNOTATION_COLUMNS:
         sample_column_indices = list(range(6, len(header)))
+    elif (
+        len(normalized_header) >= 2
+        and normalized_header[0] in {"geneid", "gene_id"}
+        and normalized_header[1] in {"length", "gene_length"}
+    ):
+        sample_column_indices = list(range(2, len(header)))
     else:
         sample_column_indices = list(range(1, len(header)))
     if not sample_column_indices:
@@ -321,18 +327,40 @@ def merge_ortholog_counts(
     output: Path,
 ) -> tuple[int, int, Path]:
     samples = load_samples(sample_sheet)
+    required_species = {"Dsec", "Dsim"}
+    if not required_species.issubset(count_tables):
+        raise MergeError("Count tables for both Dsec and Dsim are required.")
+    unknown_species = set(count_tables) - set(SPECIES)
+    if unknown_species:
+        raise MergeError(
+            f"Unsupported count table species: {', '.join(sorted(unknown_species))}."
+        )
+    sample_species = {sample.species for sample in samples}
+    if sample_species != set(count_tables):
+        missing_tables = sorted(sample_species - set(count_tables))
+        missing_samples = sorted(set(count_tables) - sample_species)
+        details = []
+        if missing_tables:
+            details.append(f"missing count tables for {', '.join(missing_tables)}")
+        if missing_samples:
+            details.append(f"no sample-sheet rows for {', '.join(missing_samples)}")
+        raise MergeError("; ".join(details) + ".")
+
     counts_by_species = {
         species: load_count_table(count_tables[species], species, samples)
         for species in SPECIES
+        if species in count_tables
     }
     orthologs = read_orthologs(ortholog_table)
 
-    output_samples = [sample for sample in samples if sample.species in SPECIES]
+    output_samples = [sample for sample in samples if sample.species in count_tables]
     output_rows: list[list[str]] = []
     excluded_rows: list[list[str]] = []
     for ortholog in orthologs:
         missing: list[str] = []
         for species in SPECIES:
+            if species not in count_tables:
+                continue
             gene_id = ortholog.gene_ids[species]
             if not gene_id:
                 missing.append(f"{species}:missing_gene_id")
@@ -364,11 +392,11 @@ def merge_ortholog_counts(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Merge Dmel, Dsec, and Dsim featureCounts tables into a raw "
-            "ortholog-by-sample count matrix."
+            "Merge Dsec and Dsim counts into a raw ortholog-by-sample matrix; "
+            "Dmel counts are optional."
         )
     )
-    parser.add_argument("--dmel-counts", type=Path, required=True)
+    parser.add_argument("--dmel-counts", type=Path)
     parser.add_argument("--dsec-counts", type=Path, required=True)
     parser.add_argument("--dsim-counts", type=Path, required=True)
     parser.add_argument("--orthologs", type=Path, required=True)
@@ -381,11 +409,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    count_tables = {
-        "Dmel": args.dmel_counts,
-        "Dsec": args.dsec_counts,
-        "Dsim": args.dsim_counts,
-    }
+    count_tables = {"Dsec": args.dsec_counts, "Dsim": args.dsim_counts}
+    if args.dmel_counts is not None:
+        count_tables["Dmel"] = args.dmel_counts
     try:
         merged_count, excluded_count, excluded_path = merge_ortholog_counts(
             count_tables,

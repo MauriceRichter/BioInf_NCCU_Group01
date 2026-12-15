@@ -1,9 +1,21 @@
 import csv
+import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from merge_ortholog_counts import MergeError, merge_ortholog_counts
+MODULE_PATH = Path(__file__).with_name("03_merge_orthologs.py")
+SPEC = importlib.util.spec_from_file_location("merge_orthologs", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"Cannot load merger module from {MODULE_PATH}")
+MERGER = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MERGER
+SPEC.loader.exec_module(MERGER)
+
+MergeError = MERGER.MergeError
+load_count_table = MERGER.load_count_table
+merge_ortholog_counts = MERGER.merge_ortholog_counts
 
 
 class MergeOrthologCountsTests(unittest.TestCase):
@@ -81,11 +93,22 @@ class MergeOrthologCountsTests(unittest.TestCase):
             root = Path(directory)
             sample_sheet = self.write_file(
                 root / "samples.csv",
-                "run_accession,species\nSRR100001,Drosophila melanogaster\n",
+                "run_accession,species\n"
+                "SRR100001,Drosophila melanogaster\n"
+                "SRR100002,Drosophila sechellia\n"
+                "SRR100003,Drosophila simulans\n",
             )
-            count_table = self.write_file(
-                root / "counts.tsv",
+            dmel_counts = self.write_file(
+                root / "Dmel_counts.tsv",
                 "Geneid\tSRR999999.bam\nFBgn0001\t1\n",
+            )
+            dsec_counts = self.write_file(
+                root / "Dsec_counts.tsv",
+                "Geneid\tSRR100002.bam\nFBgn1001\t1\n",
+            )
+            dsim_counts = self.write_file(
+                root / "Dsim_counts.tsv",
+                "Geneid\tSRR100003.bam\nFBgn2001\t1\n",
             )
             orthologs = self.write_file(
                 root / "orthologs.csv",
@@ -95,14 +118,73 @@ class MergeOrthologCountsTests(unittest.TestCase):
             with self.assertRaisesRegex(MergeError, "absent from the sample sheet"):
                 merge_ortholog_counts(
                     {
-                        "Dmel": count_table,
-                        "Dsec": count_table,
-                        "Dsim": count_table,
+                        "Dmel": dmel_counts,
+                        "Dsec": dsec_counts,
+                        "Dsim": dsim_counts,
                     },
                     orthologs,
                     sample_sheet,
                     root / "output.tsv",
                 )
+
+    def test_merges_project_scope_without_dmel_samples(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample_sheet = self.write_file(
+                root / "samples.csv",
+                "run_accession,species\n"
+                "SRR100002,Drosophila sechellia\n"
+                "SRR100003,Drosophila simulans\n",
+            )
+            dsec_counts = self.write_file(
+                root / "Dsec_counts.tsv",
+                "gene_id\tlength\tSRR100002\nFBgn1001\t420\t7\n",
+            )
+            dsim_counts = self.write_file(
+                root / "Dsim_counts.tsv",
+                "gene_id\tlength\tSRR100003\nFBgn2001\t390\t9\n",
+            )
+            orthologs = self.write_file(
+                root / "orthologs.csv",
+                "#gene,Dmel,Dsec,Dsim\nORTH0001,,FBgn1001,FBgn2001\n",
+            )
+            output = root / "ortholog_counts.tsv"
+
+            merged, excluded, _ = merge_ortholog_counts(
+                {"Dsec": dsec_counts, "Dsim": dsim_counts},
+                orthologs,
+                sample_sheet,
+                output,
+            )
+
+            self.assertEqual((merged, excluded), (1, 0))
+            with output.open(encoding="utf-8", newline="") as handle:
+                rows = list(csv.reader(handle, delimiter="\t"))
+            self.assertEqual(
+                rows,
+                [
+                    ["ortholog_id", "SRR100002", "SRR100003"],
+                    ["ORTH0001", "7", "9"],
+                ],
+            )
+
+    def test_reads_step_5_matrix_with_gene_length_column(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample_sheet = self.write_file(
+                root / "samples.csv",
+                "run_accession,species\nSRR100001,Drosophila sechellia\n",
+            )
+            count_table = self.write_file(
+                root / "Dsec_counts.tsv",
+                "gene_id\tlength\tSRR100001\nFBgn1001\t420\t12\n",
+            )
+
+            counts = load_count_table(
+                count_table, "Dsec", MERGER.load_samples(sample_sheet)
+            )
+
+            self.assertEqual(counts, {"FBgn1001": {"SRR100001": 12}})
 
 
 if __name__ == "__main__":

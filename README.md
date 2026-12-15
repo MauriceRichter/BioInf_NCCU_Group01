@@ -21,8 +21,12 @@ The download is about 100 GB of compressed FASTQ data, in addition to SRA
 archives and temporary extraction space. Check the server's available storage
 before starting; see [the server instructions](code/README.md).
 
-Later quantification and differential-expression steps are not implemented
-yet.
+The Step 6 and 7 scripts are prepared in step order: [Step 6,
+ortholog-count merging](code/03_merge_orthologs.py), and [Step 7, differential
+expression](code/04_differential_expression.R). Their inputs, assumptions,
+and run commands are documented in the [code guide](code/README.md) and
+[pipeline plan](docs/pipeline-plan.en.md); they have not yet been run on the
+full count tables.
 
 ## Folder organization and project information
 

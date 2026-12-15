@@ -69,48 +69,78 @@ FASTQ mate exists, it stops with an error instead of silently continuing.
 Running the script again skips runs with both FASTQ mates and existing FastQC
 reports.
 
-## Later analysis steps
-
-Keep additional scripts and notebooks in this folder. The later stages are
-planned, not yet implemented or run.
-
 ## Step 6: Merge ortholog counts
 
-`merge_ortholog_counts.py` joins the per-species featureCounts TSV files using
+[`03_merge_orthologs.py`](./03_merge_orthologs.py) joins the per-species
+featureCounts TSV files using
 the `#gene,Dmel,Dsec,Dsim` columns in the instructor ortholog CSV. It uses
 `run_accession` and `species` from the sample sheet to identify and order the
-count columns. FeatureCounts sample columns must contain their run accession
-(usually in the BAM filename).
+count columns. It accepts both the native featureCounts format and the
+Step 4–5 matrix format (`gene_id`, `length`, then run columns).
 
-Run it from the project root once all three count tables and the complete
-sample sheet are available:
+Run it from the project root once the Dsec and Dsim count tables and matching
+sample sheet are available. A Dmel count table can be added optionally, but
+is not required for the selected 18-run project scope:
 
 ```sh
-python3 code/merge_ortholog_counts.py \
-  --dmel-counts results/counts/Dmel_counts.tsv \
-  --dsec-counts results/counts/Dsec_counts.tsv \
-  --dsim-counts results/counts/Dsim_counts.tsv \
+python3 code/03_merge_orthologs.py \
+  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
+  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
   --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
 ```
+
+For a dataset that includes Dmel samples, also pass
+`--dmel-counts data/processed/pipeline/counts/dmel_counts.tsv`.
 
 The merged raw integer matrix is written to
 `results/counts/ortholog_counts.tsv` (one ortholog per row and one run per
 sample column). Orthologs with a blank species ID or a species gene ID absent
 from its count table are excluded rather than assigned a false zero; their
 IDs and reasons are written to `results/counts/ortholog_counts_excluded.tsv`.
-The script requires the sample sheet to contain samples from Dmel, Dsec, and
-Dsim, and verifies that the featureCounts sample columns match it exactly.
+The script requires Dsec and Dsim samples and verifies that the count columns
+match the sample sheet exactly for every included species.
+
+## Step 7: Differential expression
+
+[`04_differential_expression.R`](./04_differential_expression.R) runs the two
+project comparisons using both NOISeq and DESeq2. The project scope excludes
+Dmel from these comparisons: Dsec Japan vs Dsim Japan, and Dsec Taiwan vs
+Dsec Japan.
+
+The R environment must have the Bioconductor packages
+[NOISeq](https://bioconductor.org/packages/NOISeq/) and
+[DESeq2](https://bioconductor.org/packages/DESeq2/) installed.
+
+Run from the repository root after Step 6 and after `library_id` has been
+verified in the sample sheet:
+
+```sh
+Rscript code/04_differential_expression.R
+```
+
+By default this writes four sex-specific exploratory NOISeq tables (technical
+lanes, `uqua` normalization, `lc = 0`) and two DESeq2 tables. For DESeq2,
+counts from runs sharing a `library_id` are summed first; one additive model
+(`~ sex + population + species`) estimates shared effects across sexes. This
+assumes those effects do not differ by sex. The library-level sample count is
+small, so interpret inferential results cautiously. DESeq2 tables retain all
+orthologs and adjusted p-values without applying a significance cutoff.
+NOISeq uses the documented probability threshold of 0.95 as an output flag;
+these lane-based count results are exploratory and are not a reproduction of
+the paper's Cufflinks-FPKM analysis.
+
+Use `--method deseq2` or `--method noiseq` to run only one method. Results and
+the R session record are written under `results/differential/`; see the
+[differential-expression output notes](../results/differential/README.md).
 
 ## Analysis steps
 
 1. **Data preparation:** Download and convert SRA runs, then run FastQC using
-   `prepare_data.py`.
-2. Quantify gene-level expression using species-appropriate references and
-   annotations.
-3. Match orthologs with the instructor-provided
-   `all_3spe-exist+noDup_paper1.csv`.
-4. Test the specified contrasts with DESeq2 using unnormalised gene-level
-   counts.
+   [`prepare_data.py`](./prepare_data.py).
+2. Reference preparation and alignment/counting are performed by the scripts
+   for Steps 3–5.
+3. Merge species-specific counts with [`03_merge_orthologs.py`](./03_merge_orthologs.py).
+4. Run differential expression with [`04_differential_expression.R`](./04_differential_expression.R).
 5. Compare the results with the paper and document methods and thresholds.
 
 See [the analysis plan](../docs/analysis-plan.md) for comparison scope and
@@ -124,7 +154,7 @@ decisions that must be resolved before implementing the analysis.
 | Read QC | FastQC | FastQC |
 | Read mapping | TopHat2 (HISAT2 shown as an alternative) | Updated reference-based quantification method; select and document before analysis |
 | Expression quantification | Cufflinks / StringTie | Produce gene-level counts suitable for DESeq2; select and document method |
-| Differential expression | NOISeq (`q >= 0.95`) | **DESeq2** |
+| Differential expression | NOISeq (`q >= 0.95`) | NOISeq exploratory analysis and DESeq2 |
 | Expression-pattern clustering | pvclust | Reproduce only if needed; document the selected method |
 
 Record exact software versions, commands, and parameters when selected. The
