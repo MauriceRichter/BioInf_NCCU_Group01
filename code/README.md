@@ -152,7 +152,7 @@ pixi run python code/s3_prepare_reference.py --threads 8
 
 ## Align and count (steps 4-5)
 
-`s4_align_and_count.py` aligns every run to its own species with HISAT2, sorts
+`s4_s5_align_and_count.py` aligns every run to its own species with HISAT2, sorts
 the alignments with samtools and counts read pairs per gene with
 featureCounts. Each run (lane) is counted separately; lanes are not merged.
 `--out-dir` keeps one data set's BAM files, QC and counts together, so the
@@ -160,10 +160,10 @@ test data and the full data never mix.
 
 ```sh
 # 1. align, then measure strandedness (featureCounts with -s 0, 1 and 2)
-pixi run python code/s4_align_and_count.py --raw-dir data/test/raw \
+pixi run python code/s4_s5_align_and_count.py --raw-dir data/test/raw \
     --out-dir data/test/pipeline --threads 8 --strand-test
 # 2. count with the value the test reported
-pixi run python code/s4_align_and_count.py --raw-dir data/test/raw \
+pixi run python code/s4_s5_align_and_count.py --raw-dir data/test/raw \
     --out-dir data/test/pipeline --threads 8 --strandedness 0
 ```
 
