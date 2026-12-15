@@ -1,4 +1,4 @@
-"""Tests for make_test_data.py (with a fake fastq-dump) and download_reference.py
+"""Tests for make_test_data.py (with a fake fastq-dump) and s3_download_reference.py
 (with a local HTTP server)."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import download_reference
+import s3_download_reference
 import make_test_data
 from prepare_data import PreparationError
 
@@ -175,22 +175,22 @@ class DownloadReferenceTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.dir = Path(self.tmp.name)
-        patcher = mock.patch.object(download_reference, "FLYBASE_GENOMES", base)
+        patcher = mock.patch.object(s3_download_reference, "FLYBASE_GENOMES", base)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.release = download_reference.Release("dsec", "Drosophila_sechellia/dsec_r1.3_X", "r1.3")
+        self.release = s3_download_reference.Release("dsec", "Drosophila_sechellia/dsec_r1.3_X", "r1.3")
         self.fasta_path = "/Drosophila_sechellia/dsec_r1.3_X/fasta/dsec-all-chromosome-r1.3.fasta.gz"
         self.md5_path = "/Drosophila_sechellia/dsec_r1.3_X/fasta/md5sum.txt"
 
     def test_release_urls_follow_flybase_names(self):
-        release = download_reference.RELEASES["dmel"]
+        release = s3_download_reference.RELEASES["dmel"]
         self.assertTrue(release.url("fasta").endswith("dmel_r5.48_FB2012_06/fasta/dmel-all-chromosome-r5.48.fasta.gz"))
         self.assertTrue(release.url("gff").endswith("dmel_r5.48_FB2012_06/gff/dmel-all-no-analysis-r5.48.gff.gz"))
 
     def test_parse_md5_list(self):
         text = "d41d8cd98f00b204e9800998ecf8427e  ./a.fasta.gz\nnot a line\n0cc175b9c0f1b6a831c399e269772661 *b.gff.gz\n"
         self.assertEqual(
-            download_reference.parse_md5_list(text),
+            s3_download_reference.parse_md5_list(text),
             {"a.fasta.gz": "d41d8cd98f00b204e9800998ecf8427e", "b.gff.gz": "0cc175b9c0f1b6a831c399e269772661"},
         )
 
@@ -199,7 +199,7 @@ class DownloadReferenceTests(unittest.TestCase):
         Handler.files[self.fasta_path] = body
         Handler.files[self.md5_path] = f"{hashlib.md5(body).hexdigest()}  dsec-all-chromosome-r1.3.fasta.gz\n".encode()
         with contextlib.redirect_stdout(io.StringIO()):
-            row = download_reference.fetch_reference_file(self.release, "fasta", self.dir, retries=1)
+            row = s3_download_reference.fetch_reference_file(self.release, "fasta", self.dir, retries=1)
         self.assertEqual((self.dir / "dsec" / "dsec-all-chromosome-r1.3.fasta.gz").read_bytes(), body)
         self.assertEqual(row["md5_checked"], "yes")
         self.assertEqual(row["file"], "dsec/dsec-all-chromosome-r1.3.fasta.gz")
@@ -207,22 +207,22 @@ class DownloadReferenceTests(unittest.TestCase):
     def test_md5_mismatch_moves_file_aside(self):
         Handler.files[self.fasta_path] = b">chr\nACGT\n"
         Handler.files[self.md5_path] = b"0" * 32 + b"  dsec-all-chromosome-r1.3.fasta.gz\n"
-        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(download_reference.DownloadError, "MD5 mismatch"):
-            download_reference.fetch_reference_file(self.release, "fasta", self.dir, retries=1)
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(s3_download_reference.DownloadError, "MD5 mismatch"):
+            s3_download_reference.fetch_reference_file(self.release, "fasta", self.dir, retries=1)
         self.assertFalse((self.dir / "dsec" / "dsec-all-chromosome-r1.3.fasta.gz").exists())
         self.assertTrue((self.dir / "dsec" / "dsec-all-chromosome-r1.3.fasta.gz.bad").exists())
 
     def test_missing_md5_list_is_recorded(self):
         Handler.files[self.fasta_path] = b">chr\nACGT\n"
         with contextlib.redirect_stdout(io.StringIO()):
-            row = download_reference.fetch_reference_file(self.release, "fasta", self.dir, retries=1)
+            row = s3_download_reference.fetch_reference_file(self.release, "fasta", self.dir, retries=1)
         self.assertTrue(row["md5_checked"].startswith("no"))
 
     def test_sources_rows_are_merged_by_file(self):
         path = self.dir / "SOURCES.tsv"
-        row = dict.fromkeys(download_reference.SOURCES_FIELDS, "x")
-        download_reference.write_sources(path, [{**row, "file": "a", "md5": "old"}, {**row, "file": "b"}])
-        download_reference.write_sources(path, [{**row, "file": "a", "md5": "new"}])
+        row = dict.fromkeys(s3_download_reference.SOURCES_FIELDS, "x")
+        s3_download_reference.write_sources(path, [{**row, "file": "a", "md5": "old"}, {**row, "file": "b"}])
+        s3_download_reference.write_sources(path, [{**row, "file": "a", "md5": "new"}])
         with path.open() as handle:
             rows = list(csv.DictReader(handle, delimiter="\t"))
         self.assertEqual([(r["file"], r["md5"]) for r in rows], [("a", "new"), ("b", "x")])

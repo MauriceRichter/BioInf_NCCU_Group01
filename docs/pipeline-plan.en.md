@@ -53,7 +53,7 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 ```
 code/
   prepare_data.py               Steps 1–2 (exists)
-  download_reference.py         First half of step 3 (exists)
+  s3_download_reference.py      First half of step 3 (exists)
   make_test_data.py             Small test data (exists)
   01_prepare_reference.sh       Second half of step 3: GFF → GTF, build HISAT2 index
   02_align_and_count.sh         Steps 4–5
@@ -76,7 +76,7 @@ run_all.sh                      Calls each of the above in order; --raw-dir data
 - Old FlyBase GFFs contain many non-gene features, such as sequence alignment results. We downloaded the `no-analysis` version, which is cleaner.
   - **To check**: whether `gene_id` in the converted GTF is the FBgn.
 - **To check**: chromosome names in the FASTA must match the first column of the GFF, otherwise counts will be 0.
-- The Dsim version is still undecided (r1.3 or r1.4). Switching versions only requires changing `RELEASES` in `download_reference.py`.
+- The Dsim version is still undecided (r1.3 or r1.4). Switching versions only requires changing `RELEASES` in `s3_download_reference.py`.
 
 ### Step 4: Alignment (recommend HISAT2 instead of TopHat2)
 

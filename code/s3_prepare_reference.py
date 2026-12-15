@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare the FlyBase references for alignment and counting (pipeline step 3).
 
-Input: the files written by download_reference.py, one folder per species:
+Input: the files written by s3_download_reference.py, one folder per species:
     data/reference/<species>/<species>-all-chromosome-<version>.fasta.gz
     data/reference/<species>/<species>-all-no-analysis-<version>.gff.gz
 
@@ -21,9 +21,9 @@ gets its FBgn gene_id. An exon shared by several transcripts
 them when it counts per gene.
 
 Usage (from the repository root, inside the pixi environment):
-    pixi run python code/prepare_reference.py --dry-run
-    pixi run python code/prepare_reference.py --threads 8
-    pixi run python code/prepare_reference.py --species dsec
+    pixi run python code/s3_prepare_reference.py --dry-run
+    pixi run python code/s3_prepare_reference.py --threads 8
+    pixi run python code/s3_prepare_reference.py --species dsec
 """
 
 from __future__ import annotations
@@ -132,7 +132,7 @@ def find_input(folder: Path, pattern: str) -> Path:
     if len(matches) != 1:
         raise PrepareError(
             f"Expected exactly one {pattern} in {folder}, found {len(matches)}. "
-            "Run code/download_reference.py first."
+            "Run code/s3_download_reference.py first."
         )
     return matches[0]
 
@@ -157,7 +157,7 @@ def require_tool(name: str) -> None:
     if shutil.which(name) is None:
         raise PrepareError(
             f"{name} not found. Run this script inside the pixi environment: "
-            f"pixi run python code/prepare_reference.py"
+            f"pixi run python code/s3_prepare_reference.py"
         )
 
 

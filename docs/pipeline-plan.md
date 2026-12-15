@@ -51,7 +51,7 @@
 ```
 code/
   prepare_data.py               第 1–2 步（已有）
-  download_reference.py         第 3 步前半（已有）
+  s3_download_reference.py      第 3 步前半（已有）
   make_test_data.py             小測試資料（已有）
   01_prepare_reference.sh       第 3 步後半：GFF → GTF、建 HISAT2 索引
   02_align_and_count.sh         第 4–5 步
@@ -74,7 +74,7 @@ run_all.sh                      依序呼叫上面每一個；可以指定 --raw
 - 舊版 FlyBase 的 GFF 裡有很多不是基因的 feature，例如序列比對結果。我們下載的已經是 `no-analysis` 版，比較乾淨。
   - **待查**：轉出來的 GTF 裡，`gene_id` 是不是 FBgn。
 - **待查**：FASTA 的染色體名稱和 GFF 的第一欄要一致，不然計數會是 0。
-- Dsim 版本仍待決定（r1.3 或 r1.4）。換版本只要改 `download_reference.py` 裡的 `RELEASES`。
+- Dsim 版本仍待決定（r1.3 或 r1.4）。換版本只要改 `s3_download_reference.py` 裡的 `RELEASES`。
 
 ### 第 4 步：比對（建議 HISAT2，不用 TopHat2）
 

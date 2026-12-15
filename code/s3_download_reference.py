@@ -14,9 +14,9 @@ FlyBase's old FTP host (ftp.flybase.net) refuses connections, so the files are
 taken from the s3ftp.flybase.org mirror.
 
 Usage (from the repository root):
-    python3 code/download_reference.py --dry-run
-    python3 code/download_reference.py
-    python3 code/download_reference.py --species dsec dsim
+    python3 code/s3_download_reference.py --dry-run
+    python3 code/s3_download_reference.py
+    python3 code/s3_download_reference.py --species dsec dsim
 """
 
 from __future__ import annotations
