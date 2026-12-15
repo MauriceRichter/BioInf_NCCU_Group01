@@ -1,0 +1,7 @@
+species	kind	file	url	bytes	md5	md5_checked	downloaded_at
+dmel	fasta	dmel/dmel-all-chromosome-r5.48.fasta.gz	https://s3ftp.flybase.org/genomes/Drosophila_melanogaster/dmel_r5.48_FB2012_06/fasta/dmel-all-chromosome-r5.48.fasta.gz	49862998	0e8c7bef1596c955b17283fa972f281a	no (FlyBase lists no md5)	2026-12-14
+dmel	gff	dmel/dmel-all-no-analysis-r5.48.gff.gz	https://s3ftp.flybase.org/genomes/Drosophila_melanogaster/dmel_r5.48_FB2012_06/gff/dmel-all-no-analysis-r5.48.gff.gz	96954879	76aa5e657f56f2f2bd2377b93d021ffa	no (FlyBase lists no md5)	2026-12-14
+dsec	fasta	dsec/dsec-all-chromosome-r1.3.fasta.gz	https://s3ftp.flybase.org/genomes/Drosophila_sechellia/dsec_r1.3_FB2014_03/fasta/dsec-all-chromosome-r1.3.fasta.gz	49122106	54c919734c34645fd047f7402abb150a	yes	2026-12-14
+dsec	gff	dsec/dsec-all-no-analysis-r1.3.gff.gz	https://s3ftp.flybase.org/genomes/Drosophila_sechellia/dsec_r1.3_FB2014_03/gff/dsec-all-no-analysis-r1.3.gff.gz	51739787	29ca5d84fab56d2b3e769874a7f10fb4	yes	2026-12-14
+dsim	fasta	dsim/dsim-all-chromosome-r1.3.fasta.gz	https://s3ftp.flybase.org/genomes/Drosophila_simulans/dsim_r1.3_FB2011_08/fasta/dsim-all-chromosome-r1.3.fasta.gz	40594097	450fb6a28a8ee772afa225a3e0d89b49	no (FlyBase lists no md5)	2026-12-14
+dsim	gff	dsim/dsim-all-no-analysis-r1.3.gff.gz	https://s3ftp.flybase.org/genomes/Drosophila_simulans/dsim_r1.3_FB2011_08/gff/dsim-all-no-analysis-r1.3.gff.gz	46395972	1e1baae82eabcd245191578e6869b8c4	no (FlyBase lists no md5)	2026-12-14

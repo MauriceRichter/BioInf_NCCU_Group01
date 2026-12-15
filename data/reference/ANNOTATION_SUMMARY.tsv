@@ -1,0 +1,4 @@
+species	fasta	gff	sequences	genes	transcripts	exon_lines	transcript_types	skipped_exons	seqids_missing_from_fasta
+dmel	dmel-all-chromosome-r5.48.fasta.gz	dmel-all-no-analysis-r5.48.gff.gz	15	15637	29684	167938	mRNA:27781,ncRNA:896,pseudogene:214,rRNA:160,snRNA:31,snoRNA:288,tRNA:314	0	0
+dsec	dsec-all-chromosome-r1.3.fasta.gz	dsec-all-no-analysis-r1.3.gff.gz	14730	17195	17199	58767	mRNA:16469,ncRNA:5,pseudogene:15,rRNA:139,snRNA:30,snoRNA:242,tRNA:299	0	0
+dsim	dsim-all-chromosome-r1.3.fasta.gz	dsim-all-no-analysis-r1.3.gff.gz	10005	16034	16036	53953	mRNA:15415,ncRNA:3,pseudogene:2,rRNA:72,snRNA:32,snoRNA:246,tRNA:266	0	0

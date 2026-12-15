@@ -105,10 +105,112 @@ FASTQ mate exists, it stops with an error instead of silently continuing.
 Running the script again skips runs with both FASTQ mates and existing FastQC
 reports.
 
+## Reference genomes
+
+`download_reference.py` downloads the FlyBase releases used by the paper
+(*D. melanogaster* r5.48, *D. sechellia* r1.3, *D. simulans* r1.3): the
+whole-genome FASTA and the GFF annotation of each species, about 330 MB in
+total. The instructor's ortholog table uses gene IDs from these releases.
+
+```sh
+python3 code/download_reference.py --dry-run
+python3 code/download_reference.py
+```
+
+- Files go to `data/reference/<species>/` and are not committed.
+- The source URL, size and MD5 of every file are written to
+  `data/reference/SOURCES.tsv`, which is committed. FlyBase publishes MD5
+  sums only for *D. sechellia*; those files are checked against them.
+- The old host `ftp.flybase.net` refuses connections, so the script uses the
+  `s3ftp.flybase.org` mirror.
+- FlyBase provides GFF, not GTF, for these releases; `prepare_reference.py`
+  (next section) converts them.
+
+## Prepare references: GTF and HISAT2 index (step 3)
+
+`prepare_reference.py` turns the downloaded files into what alignment and
+counting need, in each `data/reference/<species>/` folder: `<species>.gtf`,
+an uncompressed `<species>.fa` and a HISAT2 index in `hisat2/`. Building all
+three indexes takes a few minutes on the Mac.
+
+```sh
+pixi run python code/prepare_reference.py --dry-run
+pixi run python code/prepare_reference.py --threads 8
+```
+
+- The GTF is written by our own converter, not `gffread`. In these old FlyBase
+  files an exon line often comes before the transcript line naming its gene,
+  and `gffread` then uses the transcript ID (FBtr) as `gene_id` for about
+  4,800 *D. sechellia* transcripts. The converter links every exon to its
+  FBgn gene; exons shared by several transcripts are written once per
+  transcript.
+- It stops if any annotated sequence name is missing from the FASTA, since
+  counts on such genes would silently be zero.
+- Gene, transcript and exon totals per species go to
+  `data/reference/ANNOTATION_SUMMARY.tsv`, which is committed.
+- Rerunning skips finished outputs; `--force` rebuilds them.
+
+## Align and count (steps 4-5)
+
+`align_and_count.py` aligns every run to its own species with HISAT2, sorts
+the alignments with samtools and counts read pairs per gene with
+featureCounts. Each run (lane) is counted separately; lanes are not merged.
+`--out-dir` keeps one data set's BAM files, QC and counts together, so the
+test data and the full data never mix.
+
+```sh
+# 1. align, then measure strandedness (featureCounts with -s 0, 1 and 2)
+pixi run python code/align_and_count.py --raw-dir data/test/raw \
+    --out-dir data/test/pipeline --threads 8 --strand-test
+# 2. count with the value the test reported
+pixi run python code/align_and_count.py --raw-dir data/test/raw \
+    --out-dir data/test/pipeline --threads 8 --strandedness 0
+```
+
+For the full data on the AUP server, omit `--raw-dir` and `--out-dir`
+(defaults: `data/raw` and `data/processed/pipeline`).
+
+| Output under `--out-dir` | Content |
+| --- | --- |
+| `bam/<run>.bam` | coordinate-sorted alignments |
+| `qc/alignment_summary.tsv` | read pairs and HISAT2 overall alignment rate per run |
+| `qc/strandedness.tsv` | assigned fragments for `-s 0/1/2` and the verdict |
+| `counts/<species>_counts.tsv` | `gene_id`, `length`, one column of read-pair counts per run |
+| `counts/<species>.featureCounts.txt.summary` | why fragments were or were not assigned |
+
+- featureCounts settings: `-p --countReadPairs -t exon -g gene_id`;
+  multi-mapping and ambiguous fragments are not counted (the defaults).
+- A BAM is written as `<run>.bam.partial` and renamed only after
+  `samtools quickcheck` passes; rerunning skips runs that already have a BAM.
+- On the test data all three species are unstranded: `-s 1` and `-s 2` each
+  assign about half of `-s 0`. Use `--strandedness 0`.
+
+## Small test data
+
+`make_test_data.py` asks NCBI SRA for only the first 100,000 read pairs of
+every run (`fastq-dump -X`), so the pipeline can be developed and
+demonstrated on a laptop. The test set has the same runs, lanes and file names
+as `data/raw/`, in `data/test/raw/` (about 370 MB, not committed). All 20 runs
+take about 2.5 minutes with the default four parallel downloads.
+
+```sh
+pixi run python code/make_test_data.py --dry-run
+pixi run python code/make_test_data.py         # all 20 runs, 100,000 pairs each
+pixi run python code/make_test_data.py --reads 20000 --runs SRR1952772 SRR1973492
+```
+
+- Needs `fastq-dump` from SRA Toolkit, which the pixi environment provides.
+- Failed downloads are retried (5 attempts per run). Files are moved into
+  place only after both mates are complete and their read names match.
+- Rerunning skips runs that are already there; `--force` remakes them.
+- The first reads of a run are not a random sample: use the test set to check
+  that the steps run, not for biological conclusions.
+
 ## Later analysis steps
 
-Keep additional scripts and notebooks in this folder. The later stages are
-planned, not yet implemented or run.
+Keep additional scripts and notebooks in this folder. Steps 6-8 (merging
+orthologs, differential expression, enrichment) are planned, not yet
+implemented.
 
 ## Analysis steps
 
