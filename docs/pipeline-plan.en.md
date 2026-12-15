@@ -20,8 +20,9 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | 1 Download FASTQ | Mostly done on AUP (count to be confirmed); small test data on the Mac in `data/test/raw/` (first 100,000 read pairs per run) |
 | 2 Quality control | `prepare_data.py` runs FastQC during download; MultiQC summary not done yet |
 | 3 Reference genome | Downloaded on the Mac to `data/reference/<species>/` (FASTA + GFF), sources recorded in `SOURCES.tsv`; GFF → GTF conversion and index building not done; not yet downloaded on AUP |
-| 4–5 | Not run, **no results yet** |
-| 6–7 | Scripts prepared, not run on real count tables |
+| 4–5 | Script and small-data tests are in place; full AMD-server run is in progress |
+| 6–7 | Scripts prepared; require the finished count tables and ortholog CSV |
+| 8 | Not started |
 | Environment | `pixi.toml` / `pixi.lock` created; all tools run on the Mac; not yet tried on AUP |
 
 ## 2. Overall pipeline: inputs, outputs, and storage location for each step
@@ -29,13 +30,13 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | # | Step | Input | Output (location) | Tool | Language |
 |---|---|---|---|---|---|
 | 0 | Sample sheet | GEO / SRA | `data/metadata/sample_sheet_template.csv` | Written by hand | — |
-| 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (36 files, ~100 GB for 18 runs) | prefetch, fasterq-dump | Python |
+| 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (40 files, ~120 GB for 20 runs) | prefetch, fasterq-dump | Python |
 | 2 | Quality control | FASTQ | `results/qc/fastqc/*.html`, `results/qc/multiqc_report.html` | FastQC, MultiQC | Command line |
-| 3 | Reference genome | FlyBase (s3ftp) | FASTA and GFF in `data/reference/<species>/` → `.gtf` → HISAT2 index | gffread, hisat2-build | Command line |
-| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default output; configurable); alignment rates under the same output root | HISAT2, samtools | Command line |
-| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (default output; rows = genes, columns = runs) | featureCounts | Command line |
-| 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`03_merge_orthologs.py`](../code/03_merge_orthologs.py) | Python |
-| 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`04_differential_expression.R`](../code/04_differential_expression.R) | NOISeq + DESeq2 |
+| 3 | Reference genome | FlyBase releases | FASTA, GFF, GTF and HISAT2 indexes in `data/reference/<species>/` | [`s3_download_reference.py`](../code/s3_download_reference.py), [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) | Python |
+| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default; configurable); alignment summaries under `qc/` | HISAT2, samtools | [`s4_align_and_count.py`](../code/s4_align_and_count.py) |
+| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_align_and_count.py`](../code/s4_align_and_count.py) |
+| 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) | Python |
+| 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`s7_differential_expression.R`](../code/s7_differential_expression.R) | NOISeq + DESeq2 |
 | 8 | Interpretation | DEGs + chemosensory gene list + paper's 231 genes | Enrichment tests, comparison tables; figures in `results/figures/` | Fisher's test, plotting | R or Python |
 
 Steps 3–5 are done once per species: each species' reads are aligned only to **its own** genome.
@@ -54,13 +55,13 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 ### How the scripts fit together (recommendation)
 
 - [`prepare_data.py`](../code/prepare_data.py) — Steps 1–2.
-- `download_reference.py` and `01_prepare_reference.sh` — Step 3.
-- `02_align_and_count.sh` — Steps 4–5.
-- [`03_merge_orthologs.py`](../code/03_merge_orthologs.py) — Step 6.
-- [`04_differential_expression.R`](../code/04_differential_expression.R) — Step 7.
-- `05_enrichment_and_plots.R` — Step 8.
-- `run_all.sh` — calls the pipeline scripts in order; `--raw-dir data/test/raw`
-  selects the small test data.
+- [`make_test_data.py`](../code/make_test_data.py) — small test data.
+- [`s3_download_reference.py`](../code/s3_download_reference.py) and
+  [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) — Step 3.
+- [`s4_align_and_count.py`](../code/s4_align_and_count.py) — Steps 4–5.
+- [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) — Step 6.
+- [`s7_differential_expression.R`](../code/s7_differential_expression.R) — Step 7.
+- Step 8 (enrichment and plots) is not implemented yet.
 
 - **Each step reads only the files written by the previous step**: Python and R communicate through TSV tables and do not call each other directly.
 - **Run every command inside the pixi environment** (`pixi run ...`) so the Mac and AUP use the same tool versions.
@@ -71,11 +72,13 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 
 ### Step 3: Reference genome
 
-- Convert GFF to GTF with `gffread <gff> -T -o <gtf>`.
-- Old FlyBase GFFs contain many non-gene features, such as sequence alignment results. We downloaded the `no-analysis` version, which is cleaner.
-  - **To check**: whether `gene_id` in the converted GTF is the FBgn.
+- [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) converts the
+  FlyBase GFF files to GTF and builds HISAT2 indexes. Its converter preserves
+  FBgn gene IDs when exon records precede transcript records.
+- The selected references are *D. melanogaster* r5.48, *D. sechellia* r1.3,
+  and *D. simulans* r1.3; [`s3_download_reference.py`](../code/s3_download_reference.py)
+  records sources and checksums.
 - **To check**: chromosome names in the FASTA must match the first column of the GFF, otherwise counts will be 0.
-- The Dsim version is still undecided (r1.3 or r1.4). Switching versions only requires changing `RELEASES` in `download_reference.py`.
 
 ### Step 4: Alignment (recommend HISAT2 instead of TopHat2)
 
@@ -89,21 +92,23 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 ### Step 5: Counting (featureCounts)
 
 - For paired-end data add `-p --countReadPairs`.
-- **To check**: the strandedness of the data (whether RNA orientation was preserved during sequencing).
-  - Approach: run `-s 0`, `-s 1`, and `-s 2` on the small test data and see which gives the most counts.
-  - The paper's data is Illumina from around 2012, so it is likely unstranded (`-s 0`), but this must be tested.
+- [`s4_align_and_count.py`](../code/s4_align_and_count.py) tests strandedness
+  by comparing assigned-fragment counts for `-s 0`, `-s 1`, and `-s 2`.
+  The current small-data test supports unstranded counts (`--strandedness 0`).
 - Count **per run (lane)** first; don't merge lanes early. NOISeq and DESeq2 handle lanes differently (see section 4).
 
 ### Step 6: Merging ortholog counts
 
-- For the selected 18-run scope, merge the Dsec and Dsim count tables using
-  their columns in the ortholog CSV (`#gene,Dmel,Dsec,Dsim`). Dmel counts are
-  optional and are not needed for the two project comparisons.
+- The 20-run sample sheet includes Dmel, but the selected project comparisons
+  use Dsec and Dsim only. Merge the Dsec and Dsim count tables using their
+  columns in the ortholog CSV (`#gene,Dmel,Dsec,Dsim`); the Dmel count table
+  can be omitted or included.
 - The merger excludes ortholog rows whose required Dsec/Dsim IDs are blank or
   absent from that species' count table, and records the reason. A zero count
   remains distinct from an absent gene ID.
-- The merged matrix columns are run accessions. Step 7 joins the sample sheet
-  on `run_accession` to retrieve species, population, sex, and `library_id`.
+- The merged matrix columns are run accessions, not metadata. Step 7 joins the
+  sample sheet on `run_accession` to retrieve species, population, sex, and
+  `library_id`.
 
 ## 4. Experimental design and NOISeq vs DESeq2
 
@@ -115,7 +120,7 @@ rep1–3 are three lanes of the same library, i.e. technical replicates. The num
 |---|---|---|
 | Dsec (Taiwan Tuson + Japan k-s10) | 2 | 3 |
 | Dsim (Japan) | 1 | 3 |
-| Dmel (optional; outside current 18-run scope) | 1 | 1 |
+| Dmel (Taiwan) | 1 | 1 |
 
 ### 4.2 The paper's comparisons (source in `AGENTS.md`)
 
@@ -134,12 +139,12 @@ So each comparison is really "2 Dsec libraries" vs "1 Dsim library" or "1 Dmel l
 | Input | Counts or FPKM | Raw integer counts only |
 | Lane handling | Lanes can be used directly as technical replicates | Lanes of the same library must be summed first (`collapseReplicates`); they cannot be treated as biological replicates |
 | Relation to the paper | The paper's method | A different method |
-| Applied to our data | Fits its design | Each comparison is 2 vs 1; only the Dsec group can estimate variation, so results are less reliable |
+| Applied to our data | Uses lane-level technical replicates | Lanes are summed by library; one additive model estimates shared effects across sexes, with limited independent libraries |
 
 ### 4.4 How to choose: three questions
 
 1. **Is the goal reproduction or extension?** To compare fairly with the paper's 231 genes, we should use the same method (NOISeq). If we change methods and get different results, we can't tell whether the data or the method caused it.
-2. **Does each group have enough biological replicates?** No. Dsim and Dmel each have only 1 per sex, so DESeq2 has a weak basis for estimating variation.
+2. **Does each selected group have enough biological replicates?** No. Each selected species/population/sex group has one library, so the DESeq2 model depends on the shared-effects assumption across sexes and has limited residual degrees of freedom.
 3. **How are lanes handled?** NOISeq can follow the paper; DESeq2 needs lanes merged first.
 
 ### 4.5 Earlier recommendation (superseded by section 4.5.1)
@@ -153,7 +158,7 @@ So each comparison is really "2 Dsec libraries" vs "1 Dsim library" or "1 Dmel l
 
 For the current project scope, step 7 compares Dsec Japan with Dsim Japan and
 Dsec Taiwan with Dsec Japan; Dmel is not included in these contrasts. The
-implementation in [`04_differential_expression.R`](../code/04_differential_expression.R)
+implementation in [`s7_differential_expression.R`](../code/s7_differential_expression.R)
 provides both methods:
 
 - NOISeq runs each contrast separately by sex, uses lane-level counts as
@@ -173,7 +178,7 @@ threshold; the script retains full results and does not apply a DESeq2 cutoff.
 - **The paper's NOISeq details**:
   - Dsec has 2 biological samples, each with 3 lanes, and the paper treats lanes as technical replicates. How were the 2 Dsec strains set up in NOISeq?
   - Dmel has only 1 lane and is simulated with NOISeq-sim. For the 2 comparisons against Dmel, were both sides run with `replicates = "no"`?
-  - These need to be confirmed from the paper's Methods and the NOISeq documentation before writing step 7's code.
+  - These need to be confirmed from the paper's Methods and the NOISeq documentation before claiming that the current count-based implementation reproduces the paper.
 - **The paper's input was FPKM** (Cufflinks, upper-quartile normalization). If we feed featureCounts counts into NOISeq, we need to specify gene lengths and the normalization method in NOISeq to stay closer to the paper.
 
 ## 5. A small experiment we can do early: run NOISeq on the authors' FPKM
@@ -198,8 +203,8 @@ The instructor only wrote "On-line demo"; we need to ask how much to show. Curre
 
 1. Write steps 3–5 on the small test data (GFF → GTF, index, alignment, counting), confirming strandedness and chromosome names along the way.
 2. In parallel, do the FPKM experiment in section 5 to get the code for steps 6–8 working.
-3. Use the Step 7 choices documented in section 4.5.1; still confirm the Dsim
-   reference version and the final sample metadata.
+3. Finish the Step 4–5 AMD-server run; verify the ortholog CSV is available,
+   then run Steps 6–7 on the completed count matrices.
 4. On AUP, run `pixi install --locked` and run steps 3–8 on the full data.
 5. Extension analyses, demo, README and reproduction steps, slides.
 

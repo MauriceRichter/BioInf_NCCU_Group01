@@ -2,6 +2,11 @@
 /data/raw/*
 !/data/raw/README.md
 /data/sra/
+/data/reference/*
+!/data/reference/README.md
+!/data/reference/SOURCES.tsv
+!/data/reference/ANNOTATION_SUMMARY.tsv
+/data/test/
 /data/processed/*
 !/data/processed/README.md
 /results/*
@@ -25,3 +30,6 @@
 __pycache__/
 .DS_Store
 .Rhistory
+
+# pixi environment (recreate with `pixi install`)
+.pixi/

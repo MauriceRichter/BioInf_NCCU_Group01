@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).with_name("03_merge_orthologs.py")
+MODULE_PATH = Path(__file__).with_name("s6_merge_orthologs.py")
 SPEC = importlib.util.spec_from_file_location("merge_orthologs", MODULE_PATH)
 if SPEC is None or SPEC.loader is None:
     raise RuntimeError(f"Cannot load merger module from {MODULE_PATH}")
@@ -127,12 +127,13 @@ class MergeOrthologCountsTests(unittest.TestCase):
                     root / "output.tsv",
                 )
 
-    def test_merges_project_scope_without_dmel_samples(self) -> None:
+    def test_merges_project_scope_when_dmel_count_table_is_omitted(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             sample_sheet = self.write_file(
                 root / "samples.csv",
                 "run_accession,species\n"
+                "SRR100001,Drosophila melanogaster\n"
                 "SRR100002,Drosophila sechellia\n"
                 "SRR100003,Drosophila simulans\n",
             )

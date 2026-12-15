@@ -13,7 +13,7 @@ parse_arguments <- function(args) {
   )
   if ("--help" %in% args || "-h" %in% args) {
     cat(
-      "Usage: Rscript code/04_differential_expression.R [options]\n\n",
+      "Usage: Rscript code/s7_differential_expression.R [options]\n\n",
       "Options:\n",
       "  --counts PATH        Ortholog count matrix (default: ",
       settings$counts, ")\n",
@@ -429,9 +429,21 @@ main <- function() {
   }
 
   counts <- read_ortholog_counts(settings$counts)
-  samples <- read_sample_sheet(settings$sample_sheet)
+  sample_sheet <- read_sample_sheet(settings$sample_sheet)
+  unknown_columns <- setdiff(colnames(counts), sample_sheet$run_accession)
+  if (length(unknown_columns) > 0L) {
+    abort(paste(
+      "Count columns absent from sample sheet:",
+      paste(unknown_columns, collapse = ", ")
+    ))
+  }
+  samples <- project_samples(sample_sheet)
+  counts <- counts[
+    ,
+    colnames(counts) %in% samples$run_accession,
+    drop = FALSE
+  ]
   samples <- validate_matrix_samples(counts, samples)
-  samples <- project_samples(samples)
   counts <- counts[, samples$run_accession, drop = FALSE]
   dir.create(settings$out_dir, recursive = TRUE, showWarnings = FALSE)
 

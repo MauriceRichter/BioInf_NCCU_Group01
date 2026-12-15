@@ -1,9 +1,9 @@
 # Differential expression
 
 Step 7 is implemented in
-[`04_differential_expression.R`](../../code/04_differential_expression.R).
+[`s7_differential_expression.R`](../../code/s7_differential_expression.R).
 It reads the merged raw-count matrix from
-[`03_merge_orthologs.py`](../../code/03_merge_orthologs.py) and the sample
+[`s6_merge_orthologs.py`](../../code/s6_merge_orthologs.py) and the sample
 sheet, then writes NOISeq and DESeq2 result tables here.
 
 The project-scope comparisons are Dsec Japan vs Dsim Japan and Dsec Taiwan vs

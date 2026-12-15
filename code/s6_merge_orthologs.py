@@ -336,15 +336,18 @@ def merge_ortholog_counts(
             f"Unsupported count table species: {', '.join(sorted(unknown_species))}."
         )
     sample_species = {sample.species for sample in samples}
-    if sample_species != set(count_tables):
-        missing_tables = sorted(sample_species - set(count_tables))
-        missing_samples = sorted(set(count_tables) - sample_species)
-        details = []
-        if missing_tables:
-            details.append(f"missing count tables for {', '.join(missing_tables)}")
-        if missing_samples:
-            details.append(f"no sample-sheet rows for {', '.join(missing_samples)}")
-        raise MergeError("; ".join(details) + ".")
+    missing_required_samples = sorted(required_species - sample_species)
+    if missing_required_samples:
+        raise MergeError(
+            "The sample sheet has no samples for required species: "
+            f"{', '.join(missing_required_samples)}."
+        )
+    missing_sample_rows = sorted(set(count_tables) - sample_species)
+    if missing_sample_rows:
+        raise MergeError(
+            "No sample-sheet rows for count table species: "
+            f"{', '.join(missing_sample_rows)}."
+        )
 
     counts_by_species = {
         species: load_count_table(count_tables[species], species, samples)
