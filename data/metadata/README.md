@@ -1,7 +1,7 @@
 # Sample metadata
 
 Use `sample_sheet_template.csv` as the input for the download scripts
-(`code/prepare_data.py` or `code/download_ena.py`). It lists 20 paired-end
+(`code/prepare_data.py`). It lists 20 paired-end
 SRA runs: the 18 runs of the three assignment GEO series plus the two
 *D. melanogaster* runs of GSE99545, which the paper uses as the outgroup.
 

@@ -36,33 +36,6 @@ python3 code/prepare_data.py --dry-run
 python3 code/prepare_data.py --threads 8 --work-dir /tmp/fasterq
 ```
 
-## Alternative: download from ENA
-
-On the AUP server a 10 MB test from ENA ran at about 0.47 MB/s versus 3.7
-MB/s from the AWS mirror, and ENA's metadata API returned HTTP 500 errors
-during testing. Keep it as a backup.
-
-`download_ena.py` downloads the ready-made `.fastq.gz` files that ENA serves
-for the same SRA runs, checks each file's size and MD5 against ENA, and writes
-the same file names to `data/raw/`. It skips `prefetch`, `fasterq-dump` and
-recompression, downloads several files at once, and resumes interrupted
-downloads from `.partial` files. It uses only Python's standard library and
-does not run FastQC (QC is a separate step).
-
-The sample sheet now lists 20 runs: the 18 assignment runs and the two
-*D. melanogaster* runs of GSE99545. Files already in `data/raw/`, including
-those made by `prepare_data.py`, are skipped.
-
-```sh
-python3 code/download_ena.py --dry-run            # list what is missing
-python3 code/download_ena.py --jobs 4             # download all missing runs
-python3 code/download_ena.py --runs SRR1952776 SRR1952777   # only these runs
-```
-
-Rerun the same command after an interruption; it resumes. `--verify-existing`
-also checks MD5 of files already present. Files recompressed by
-`prepare_data.py` never match ENA's MD5 and are reported, not deleted.
-
 If Python reports `CERTIFICATE_VERIFY_FAILED`, set the CA bundle, e.g.
 `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` (Linux) or
 `SSL_CERT_FILE=/etc/ssl/cert.pem` (macOS).
