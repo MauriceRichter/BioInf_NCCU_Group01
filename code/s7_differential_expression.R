@@ -57,7 +57,7 @@ parse_arguments <- function(args) {
 }
 
 normalize_species <- function(values) {
-  normalized <- tolower(gsub("[^a-z]", "", values))
+  normalized <- gsub("[^a-z]", "", tolower(values))
   aliases <- c(
     dmel = "Dmel",
     dmelanogaster = "Dmel",
