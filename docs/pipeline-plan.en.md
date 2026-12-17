@@ -18,7 +18,7 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | Step | Status |
 |---|---|
 | 1 Download FASTQ | Mostly done on AUP (count to be confirmed); small test data on the Mac in `data/test/raw/` (first 100,000 read pairs per run) |
-| 2 Quality control | `prepare_data.py` runs FastQC during download; MultiQC summary not done yet |
+| 2 Quality control | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) runs FastQC during download; MultiQC summary not done yet |
 | 3 Reference genome | Downloaded on the Mac to `data/reference/<species>/` (FASTA + GFF), sources recorded in `SOURCES.tsv`; GFF → GTF conversion and index building not done; not yet downloaded on AUP |
 | 4–5 | Script and small-data tests are in place; full AMD-server run is in progress |
 | 6–7 | Scripts prepared; require the finished count tables and ortholog CSV |
@@ -30,11 +30,11 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | # | Step | Input | Output (location) | Tool | Language |
 |---|---|---|---|---|---|
 | 0 | Sample sheet | GEO / SRA | `data/metadata/sample_sheet_template.csv` | Written by hand | — |
-| 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (40 files, ~120 GB for 20 runs) | prefetch, fasterq-dump | Python |
-| 2 | Quality control | FASTQ | `results/qc/fastqc/*.html`, `results/qc/multiqc_report.html` | FastQC, MultiQC | Command line |
+| 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (40 files, ~120 GB for 20 runs) | prefetch, fasterq-dump | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) |
+| 2 | Quality control | FASTQ | `results/qc/fastqc/*.html`, `results/qc/multiqc_report.html` | FastQC, MultiQC | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) |
 | 3 | Reference genome | FlyBase releases | FASTA, GFF, GTF and HISAT2 indexes in `data/reference/<species>/` | [`s3_download_reference.py`](../code/s3_download_reference.py), [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) | Python |
-| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default; configurable); alignment summaries under `qc/` | HISAT2, samtools | [`s4_align_and_count.py`](../code/s4_align_and_count.py) |
-| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_align_and_count.py`](../code/s4_align_and_count.py) |
+| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default; configurable); alignment summaries under `qc/` | HISAT2, samtools | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
+| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
 | 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) | Python |
 | 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`s7_differential_expression.R`](../code/s7_differential_expression.R) | NOISeq + DESeq2 |
 | 8 | Interpretation | DEGs + chemosensory gene list + paper's 231 genes | Enrichment tests, comparison tables; figures in `results/figures/` | Fisher's test, plotting | R or Python |
@@ -54,11 +54,11 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 
 ### How the scripts fit together (recommendation)
 
-- [`prepare_data.py`](../code/prepare_data.py) — Steps 1–2.
+- [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) — Steps 1–2.
 - [`make_test_data.py`](../code/make_test_data.py) — small test data.
 - [`s3_download_reference.py`](../code/s3_download_reference.py) and
   [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) — Step 3.
-- [`s4_align_and_count.py`](../code/s4_align_and_count.py) — Steps 4–5.
+- [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) — Steps 4–5.
 - [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) — Step 6.
 - [`s7_differential_expression.R`](../code/s7_differential_expression.R) — Step 7.
 - Step 8 (enrichment and plots) is not implemented yet.
@@ -92,7 +92,7 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 ### Step 5: Counting (featureCounts)
 
 - For paired-end data add `-p --countReadPairs`.
-- [`s4_align_and_count.py`](../code/s4_align_and_count.py) tests strandedness
+- [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) tests strandedness
   by comparing assigned-fragment counts for `-s 0`, `-s 1`, and `-s 2`.
   The current small-data test supports unstranded counts (`--strandedness 0`).
 - Count **per run (lane)** first; don't merge lanes early. NOISeq and DESeq2 handle lanes differently (see section 4).

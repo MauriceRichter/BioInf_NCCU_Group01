@@ -14,8 +14,8 @@ outgroup runs. On a server with SRA Toolkit
 and FastQC installed, run from the repository root:
 
 ```sh
-python3 code/prepare_data.py --dry-run
-python3 code/prepare_data.py --threads 4
+python3 code/s1_s2_prepare_data.py --dry-run
+python3 code/s1_s2_prepare_data.py --threads 4
 ```
 
 The download is estimated at about 120 GB of compressed FASTQ data, in addition to SRA

@@ -7,7 +7,13 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from prepare_data import PreparationError, Sample, load_samples, main, process_sample
+from s1_s2_prepare_data import (
+    PreparationError,
+    Sample,
+    load_samples,
+    main,
+    process_sample,
+)
 
 
 class LoadSamplesTests(unittest.TestCase):
@@ -148,8 +154,8 @@ class ProcessSampleTests(unittest.TestCase):
                 else:
                     self.fail(f"Unexpected command: {command[0]}")
 
-            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
-                "prepare_data.shutil.which", return_value=None
+            with patch("s1_s2_prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
+                "s1_s2_prepare_data.shutil.which", return_value=None
             ):
                 with redirect_stdout(StringIO()):
                     process_sample(
@@ -171,7 +177,7 @@ class ProcessSampleTests(unittest.TestCase):
             self.assertIn("--max-size", run.call_args_list[0].args[0])
             self.assertIn("u", run.call_args_list[0].args[0])
 
-            with patch("prepare_data.subprocess.run") as rerun:
+            with patch("s1_s2_prepare_data.subprocess.run") as rerun:
                 with redirect_stdout(StringIO()):
                     process_sample(
                         sample, sra_dir, raw_dir, work_dir, qc_dir, threads=2
@@ -201,8 +207,8 @@ class ProcessSampleTests(unittest.TestCase):
                     self.fail(f"Unexpected command: {command[0]}")
 
             which = lambda tool: {"curl": "/usr/bin/curl", "pigz": "/usr/bin/pigz"}.get(tool)
-            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
-                "prepare_data.shutil.which", side_effect=which
+            with patch("s1_s2_prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
+                "s1_s2_prepare_data.shutil.which", side_effect=which
             ):
                 with redirect_stdout(StringIO()):
                     process_sample(sample, root / "sra", root / "raw", root / "work", root / "qc", threads=4,
@@ -218,7 +224,7 @@ class ProcessSampleTests(unittest.TestCase):
 
     def test_failed_aws_download_falls_back_to_prefetch(self) -> None:
         import subprocess
-        from prepare_data import ensure_sra_archive
+        from s1_s2_prepare_data import ensure_sra_archive
 
         with tempfile.TemporaryDirectory() as directory:
             def mock_run(command: list[str], check: bool, **kwargs) -> None:
@@ -227,8 +233,8 @@ class ProcessSampleTests(unittest.TestCase):
                 run_dir = Path(command[command.index("-O") + 1])
                 (run_dir / "SRR123.sra").write_bytes(b"from prefetch")
 
-            with patch("prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
-                "prepare_data.shutil.which", return_value="/usr/bin/curl"
+            with patch("s1_s2_prepare_data.subprocess.run", side_effect=mock_run) as run, patch(
+                "s1_s2_prepare_data.shutil.which", return_value="/usr/bin/curl"
             ):
                 with redirect_stdout(StringIO()):
                     archive = ensure_sra_archive(
@@ -238,7 +244,7 @@ class ProcessSampleTests(unittest.TestCase):
             self.assertEqual([c.args[0][0] for c in run.call_args_list], ["curl", "prefetch"])
 
     def test_moves_a_nested_prefetch_archive_up(self) -> None:
-        from prepare_data import ensure_sra_archive
+        from s1_s2_prepare_data import ensure_sra_archive
 
         with tempfile.TemporaryDirectory() as directory:
             def mock_run(command: list[str], check: bool, **kwargs) -> None:
@@ -247,7 +253,7 @@ class ProcessSampleTests(unittest.TestCase):
                 (nested / "SRR123.sra").write_bytes(b"nested archive")
                 (nested / "SRR123.sra.prf").write_bytes(b"")
 
-            with patch("prepare_data.subprocess.run", side_effect=mock_run):
+            with patch("s1_s2_prepare_data.subprocess.run", side_effect=mock_run):
                 with redirect_stdout(StringIO()):
                     archive = ensure_sra_archive(Sample("SRR123", "GSE67587"), Path(directory))
             self.assertEqual(archive, Path(directory) / "SRR123" / "SRR123.sra")
@@ -266,8 +272,8 @@ class ProcessSampleTests(unittest.TestCase):
             def fake_process(sample, sra_dir, raw_dir, work_dir, qc_dir, threads, source):
                 seen.append(str(work_dir))
 
-            with patch("prepare_data.process_sample", side_effect=fake_process), patch(
-                "prepare_data.available_tools", return_value=[]
+            with patch("s1_s2_prepare_data.process_sample", side_effect=fake_process), patch(
+                "s1_s2_prepare_data.available_tools", return_value=[]
             ):
                 with redirect_stdout(StringIO()):
                     code = main(["--sample-sheet", str(sample_sheet), "--work-dir", str(root / "scratch")])

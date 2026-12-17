@@ -19,7 +19,7 @@ from unittest import mock
 
 import s3_download_reference
 import make_test_data
-from prepare_data import PreparationError
+from s1_s2_prepare_data import PreparationError
 
 FAKE_FASTQ_DUMP = f"""#!{sys.executable}
 # Stand-in for `fastq-dump -X N --split-files --gzip --outdir DIR ACCESSION`.

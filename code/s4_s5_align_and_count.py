@@ -20,10 +20,10 @@ because NOISeq and DESeq2 treat lanes differently (see docs/pipeline-plan.md).
 
 Typical use (from the repository root):
     # 1. align, then measure the library strandedness on the aligned runs
-    pixi run python code/s4_align_and_count.py --raw-dir data/test/raw \
+    pixi run python code/s4_s5_align_and_count.py --raw-dir data/test/raw \
         --out-dir data/test/pipeline --strand-test
     # 2. count with the strandedness the test reported (0, 1 or 2)
-    pixi run python code/s4_align_and_count.py --raw-dir data/test/raw \
+    pixi run python code/s4_s5_align_and_count.py --raw-dir data/test/raw \
         --out-dir data/test/pipeline --strandedness 0
 
 Rerunning skips runs whose BAM already exists. A BAM is written under a
@@ -141,7 +141,7 @@ def require_tools(names: Iterable[str]) -> None:
     if missing:
         raise PipelineError(
             f"Not found: {', '.join(missing)}. Run inside the pixi environment: "
-            "pixi run python code/s4_align_and_count.py ..."
+            "pixi run python code/s4_s5_align_and_count.py ..."
         )
 
 
