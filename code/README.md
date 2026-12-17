@@ -2,8 +2,9 @@
 
 ## 1. Data preparation
 
-`prepare_data.py` downloads each run's `.sra` archive, converts paired-end
-runs to gzipped FASTQ with `fasterq-dump`, and runs FastQC. It uses only
+[`s1_s2_prepare_data.py`](./s1_s2_prepare_data.py) covers Steps 1–2: it
+downloads each run's `.sra` archive, converts paired-end runs to gzipped
+FASTQ with `fasterq-dump`, and runs FastQC. It uses only
 Python's standard library; SRA Toolkit and FastQC must be installed and
 available on `PATH`.
 
@@ -32,8 +33,8 @@ minutes per run with Python gzip and 4 threads, and 23-26 minutes with pigz
 and 8 threads.
 
 ```sh
-python3 code/prepare_data.py --dry-run
-python3 code/prepare_data.py --threads 8 --work-dir /tmp/fasterq
+python3 code/s1_s2_prepare_data.py --dry-run
+python3 code/s1_s2_prepare_data.py --threads 8 --work-dir /tmp/fasterq
 ```
 
 If Python reports `CERTIFICATE_VERIFY_FAILED`, set the CA bundle, e.g.
@@ -43,14 +44,14 @@ If Python reports `CERTIFICATE_VERIFY_FAILED`, set the CA bundle, e.g.
 Run long downloads inside `tmux` or `nohup`. On a JupyterHub server, an idle
 server may be stopped, which ends every process in it.
 
-## Running the 18-run download
+## Running the 20-run download
 
-The sample sheet already contains all 18 runs (six from each GEO series).
+The sample sheet contains all 20 runs across the three GEO series.
 Each row is one SRA run, and the script downloads and processes them
 sequentially. Before starting on the server:
 
 1. Change to the repository root and check free space. The compressed FASTQ
-   files are expected to total about 100 GB; SRA archives and temporary
+   files are expected to total about 120 GB; SRA archives and temporary
    extraction files need additional space. `fasterq-dump` can require
    substantial temporary space (potentially around 17 times the archive size
    for the run being extracted).
@@ -59,18 +60,18 @@ sequentially. Before starting on the server:
 3. Preview the sample sheet and planned commands:
 
    ```sh
-   python3 code/prepare_data.py --dry-run
+   python3 code/s1_s2_prepare_data.py --dry-run
    ```
 
-   It should report **18 paired-end runs**.
+   It should report **20 paired-end runs**.
 4. Start the download:
 
    ```sh
-   python3 code/prepare_data.py --threads 4
+   python3 code/s1_s2_prepare_data.py --threads 4
    ```
 
 If you still need to put the project on the server, clone the branch that
-contains the 18-run sample sheet (`Maurice_Dev`):
+contains the current sample sheet (`Maurice_Dev`):
 
 ```sh
 git clone --branch Maurice_Dev https://github.com/MauriceRichter/BioInf_NCCU_Group01.git
@@ -90,8 +91,8 @@ Then, from the repository root:
 ```sh
 df -h .
 command -v prefetch fasterq-dump fastqc
-python3 code/prepare_data.py --dry-run
-python3 code/prepare_data.py --threads 4
+python3 code/s1_s2_prepare_data.py --dry-run
+python3 code/s1_s2_prepare_data.py --threads 4
 ```
 
 The download can take a long time. Use the server's recommended job scheduler
@@ -152,7 +153,8 @@ pixi run python code/s3_prepare_reference.py --threads 8
 
 ## Align and count (steps 4-5)
 
-`s4_s5_align_and_count.py` aligns every run to its own species with HISAT2, sorts
+[`s4_s5_align_and_count.py`](./s4_s5_align_and_count.py) aligns every run to
+its own species with HISAT2, sorts
 the alignments with samtools and counts read pairs per gene with
 featureCounts. Each run (lane) is counted separately; lanes are not merged.
 `--out-dir` keeps one data set's BAM files, QC and counts together, so the
@@ -206,22 +208,67 @@ pixi run python code/make_test_data.py --reads 20000 --runs SRR1952772 SRR197349
 - The first reads of a run are not a random sample: use the test set to check
   that the steps run, not for biological conclusions.
 
-## Later analysis steps
+## Step 6: Merge ortholog counts
 
-Keep additional scripts and notebooks in this folder. Steps 6-8 (merging
-orthologs, differential expression, enrichment) are planned, not yet
-implemented.
+[`s6_merge_orthologs.py`](./s6_merge_orthologs.py) joins the species count
+matrices using the `#gene,Dmel,Dsec,Dsim` columns in the instructor's
+ortholog table. It accepts the Step 4–5 matrix format (`gene_id`, `length`,
+then run columns) and checks its run accessions against the sample sheet.
+
+Run from the project root after Step 5. Dsec and Dsim count tables are
+required; the Dmel table is optional, even though Dmel samples are present in
+the sample sheet:
+
+```sh
+pixi run python code/s6_merge_orthologs.py \
+  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
+  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
+  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
+```
+
+Add `--dmel-counts data/processed/pipeline/counts/dmel_counts.tsv` to include
+Dmel columns in the merged matrix. The instructor's ortholog CSV is not
+currently in the repository; place that file at the path above or pass its
+actual path with `--orthologs`.
+
+The output is `results/counts/ortholog_counts.tsv`; excluded ortholog IDs and
+reasons go to `results/counts/ortholog_counts_excluded.tsv`. Missing gene IDs
+are excluded, not treated as zero counts.
+
+## Step 7: Differential expression
+
+[`s7_differential_expression.R`](./s7_differential_expression.R) runs NOISeq
+and DESeq2 for Dsec Japan vs Dsim Japan and Dsec Taiwan vs Dsec Japan. Dmel
+columns, if present in the merged matrix, are ignored for these comparisons.
+
+Run from the project root after Step 6:
+
+```sh
+pixi run Rscript code/s7_differential_expression.R
+```
+
+The Pixi environment specifies the Bioconductor packages NOISeq and DESeq2.
+The sample sheet must contain the correct `library_id` values. Step 7 sums
+technical lanes by `library_id` for DESeq2; its shared-effects model assumes
+no sex-by-group interaction and has few independent libraries. Interpret
+results cautiously. NOISeq results are exploratory count-based analyses, not
+a reproduction of the paper's Cufflinks-FPKM analysis.
+
+Results and the R session record are written under `results/differential/`;
+see the [output notes](../results/differential/README.md).
+
+## Step 8: Interpretation
+
+Enrichment and plotting remain planned work.
 
 ## Analysis steps
 
 1. **Data preparation:** Download and convert SRA runs, then run FastQC using
-   `prepare_data.py`.
-2. Quantify gene-level expression using species-appropriate references and
-   annotations.
-3. Match orthologs with the instructor-provided
-   `all_3spe-exist+noDup_paper1.csv`.
-4. Test the specified contrasts with DESeq2 using unnormalised gene-level
-   counts.
+   [`s1_s2_prepare_data.py`](./s1_s2_prepare_data.py).
+2. Reference preparation and alignment/counting are performed by the scripts
+   for Steps 3–5.
+3. Merge species-specific counts with [`s6_merge_orthologs.py`](./s6_merge_orthologs.py).
+4. Run differential expression with [`s7_differential_expression.R`](./s7_differential_expression.R).
 5. Compare the results with the paper and document methods and thresholds.
 
 See [the analysis plan](../docs/analysis-plan.md) for comparison scope and
@@ -235,7 +282,7 @@ decisions that must be resolved before implementing the analysis.
 | Read QC | FastQC | FastQC |
 | Read mapping | TopHat2 (HISAT2 shown as an alternative) | Updated reference-based quantification method; select and document before analysis |
 | Expression quantification | Cufflinks / StringTie | Produce gene-level counts suitable for DESeq2; select and document method |
-| Differential expression | NOISeq (`q >= 0.95`) | **DESeq2** |
+| Differential expression | NOISeq (`q >= 0.95`) | NOISeq exploratory analysis and DESeq2 |
 | Expression-pattern clustering | pvclust | Reproduce only if needed; document the selected method |
 
 Record exact software versions, commands, and parameters when selected. The
@@ -249,6 +296,6 @@ Run the data-preparation script from the repository root after filling the
 sample sheet:
 
 ```sh
-python3 code/prepare_data.py --dry-run
-python3 code/prepare_data.py --threads 4
+python3 code/s1_s2_prepare_data.py --dry-run
+python3 code/s1_s2_prepare_data.py --threads 4
 ```

@@ -9,20 +9,25 @@
 ### Demo
 
 The sample sheet `data/metadata/sample_sheet_template.csv` is populated with
-all 18 paired-end SRA runs (six per GEO series). On a server with SRA Toolkit
+20 paired-end SRA runs: the 18 assignment runs plus two *D. melanogaster*
+outgroup runs. On a server with SRA Toolkit
 and FastQC installed, run from the repository root:
 
 ```sh
-python3 code/prepare_data.py --dry-run
-python3 code/prepare_data.py --threads 4
+python3 code/s1_s2_prepare_data.py --dry-run
+python3 code/s1_s2_prepare_data.py --threads 4
 ```
 
-The download is about 100 GB of compressed FASTQ data, in addition to SRA
+The download is estimated at about 120 GB of compressed FASTQ data, in addition to SRA
 archives and temporary extraction space. Check the server's available storage
 before starting; see [the server instructions](code/README.md).
 
-Later quantification and differential-expression steps are not implemented
-yet.
+The Step 6 and 7 scripts are prepared in step order: [Step 6,
+ortholog-count merging](code/s6_merge_orthologs.py), and [Step 7, differential
+expression](code/s7_differential_expression.R). Their inputs, assumptions,
+and run commands are documented in the [code guide](code/README.md) and
+[pipeline plan](docs/pipeline-plan.en.md); they have not yet been run on the
+full count tables.
 
 ## Folder organization and project information
 
@@ -43,20 +48,21 @@ The presentation identifies these GEO series:
 | [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan; 6 runs | Paired-end FASTQ, 2 × 100 bp | 33.6 GB |
 | [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
 | [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
-| **Total** | **18 runs** |  | **~100 GB** |
+| [GSE99545](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545) | *D. melanogaster*, Taiwan; 2 runs | Paired-end FASTQ | not yet measured |
+| **Total** | **20 runs** |  | **~120 GB (estimate)** |
 
-The sample sheet contains the 18 run accessions and their run-to-sample, sex,
-and replicate mapping. Keep metadata and provenance in `data/metadata/`;
-raw FASTQ and generated intermediate files are excluded from Git. The
-*D. melanogaster* antennal series GSE99545 is mentioned in the presentation
-but is not currently in the assignment scope.
+The sample sheet contains all 20 run accessions and their run-to-sample, sex,
+and replicate mapping. Dmel is included in the data, but the selected Step 7
+comparisons use Dsec and Dsim only. Keep metadata and provenance in
+`data/metadata/`; raw FASTQ and generated intermediate files are excluded from
+Git.
 
 ### `code/`
 
-Planned analysis stages and packages are documented in
-[code/README.md](code/README.md). The differential-expression step will use
-**DESeq2 instead of NOISeq**. No packages or analysis scripts are claimed as
-already run.
+Analysis stages and packages are documented in
+[code/README.md](code/README.md). The Step 6 and 7 scripts are prepared, using
+both NOISeq and DESeq2 for the selected project comparisons. They have not yet
+been run on the full count tables.
 
 ### `results/`
 

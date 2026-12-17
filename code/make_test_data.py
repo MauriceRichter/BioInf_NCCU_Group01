@@ -32,7 +32,7 @@ from pathlib import Path
 from threading import Lock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from prepare_data import (  # noqa: E402  (shared sample-sheet handling)
+from s1_s2_prepare_data import (  # noqa: E402  (shared sample-sheet handling)
     DEFAULT_SAMPLE_SHEET,
     PROJECT_ROOT,
     PreparationError,

@@ -14,7 +14,7 @@
 | 步驟 | 狀態 |
 |---|---|
 | 1 下載 FASTQ | AUP 上大致完成（數量待確認）；Mac 上有小測試資料 `data/test/raw/`（每個 run 前 10 萬對 reads） |
-| 2 品質檢查 | `prepare_data.py` 下載時會順便跑 FastQC；MultiQC 彙整還沒做 |
+| 2 品質檢查 | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) 下載時會順便跑 FastQC；MultiQC 彙整還沒做 |
 | 3 參考基因組 | Mac 上已下載到 `data/reference/<物種>/`（FASTA + GFF），來源記在 `SOURCES.tsv`；GFF 轉 GTF、建索引還沒做；AUP 上還沒下載 |
 | 4–8 | 還沒開始，**還沒有任何 results** |
 | 環境 | `pixi.toml` / `pixi.lock` 已建好，Mac 上所有工具都能跑；AUP 上還沒試 |
@@ -24,8 +24,8 @@
 | # | 步驟 | 輸入 | 輸出（存放位置） | 工具 | 語言 |
 |---|---|---|---|---|---|
 | 0 | 樣本清單 | GEO / SRA | `data/metadata/sample_sheet_template.csv` | 手寫 | — |
-| 1 | 下載 ✅ | 樣本清單 | `data/raw/SRR*_1.fastq.gz`、`_2.fastq.gz`（40 個，約 120 GB） | prefetch、fasterq-dump | Python |
-| 2 | 品質檢查 | FASTQ | `results/qc/fastqc/*.html`、`results/qc/multiqc_report.html` | FastQC、MultiQC | 命令列 |
+| 1 | 下載 ✅ | 樣本清單 | `data/raw/SRR*_1.fastq.gz`、`_2.fastq.gz`（40 個，約 120 GB） | prefetch、fasterq-dump | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) |
+| 2 | 品質檢查 | FASTQ | `results/qc/fastqc/*.html`、`results/qc/multiqc_report.html` | FastQC、MultiQC | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) |
 | 3 | 參考基因組 | FlyBase（s3ftp） | `data/reference/<物種>/` 的 FASTA、GFF → `.gtf` → HISAT2 索引 | gffread、hisat2-build | 命令列 |
 | 4 | 比對 | FASTQ ＋ 該物種索引 | `data/processed/alignments/SRR*.bam`（每個 run 幾 GB）；比對率寫到 `results/qc/` | HISAT2、samtools | 命令列 |
 | 5 | 計數 | BAM ＋ 該物種 GTF | `results/counts/<物種>_counts.tsv`（列＝基因，欄＝run） | featureCounts | 命令列 |
@@ -50,13 +50,13 @@
 
 ```
 code/
-  prepare_data.py               第 1–2 步（已有）
+  s1_s2_prepare_data.py         第 1–2 步（已有）
   s3_download_reference.py      第 3 步前半（已有）
   make_test_data.py             小測試資料（已有）
   01_prepare_reference.sh       第 3 步後半：GFF → GTF、建 HISAT2 索引
-  02_align_and_count.sh         第 4–5 步
-  03_merge_orthologs.py         第 6 步
-  04_differential_expression.R  第 7 步
+  s4_s5_align_and_count.py      第 4–5 步
+  s6_merge_orthologs.py         第 6 步
+  s7_differential_expression.R  第 7 步
   05_enrichment_and_plots.R     第 8 步
 run_all.sh                      依序呼叫上面每一個；可以指定 --raw-dir data/test/raw 跑小資料
 ```
