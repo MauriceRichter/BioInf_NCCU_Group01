@@ -259,7 +259,51 @@ see the [output notes](../results/differential/README.md).
 
 ## Step 8: Interpretation
 
-Enrichment and plotting remain planned work.
+[`s8_interpret_results.R`](./s8_interpret_results.R) summarizes the Step 7
+outputs, creates presentation-ready PDF and PNG figures, compares male/female
+NOISeq gene-set overlaps in Venn-style panels, and makes NOISeq M-D and DESeq2
+volcano plots. Its plot types are original, analogous visualizations; they do
+not copy the paper's figure artwork. The paper's Figure 1 uses four
+species-by-sex contrasts, while this project currently tests Dsec Japan vs
+Dsim Japan and Dsec Taiwan vs Dsec Japan, so the plotted sets are not directly
+equivalent to the paper's 231-gene intersection ([Shiao et al., 2015,
+Fig. 1](https://doi.org/10.1093/gbe/evv183)).
+
+Run from the repository root after Step 7:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R
+```
+
+By default, summary tables and a report go to `results/step8/`; figures go to
+`results/figures/` in both PDF and PNG formats. The report always records the
+published paper benchmark (147 up + 84 down = 231) and clearly states the
+scope limitation. To test gene-ID overlap with the paper's set, provide a TSV
+with an `ortholog_id` column from its supplementary gene list:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R \
+  --paper-genes data/reference/paper_table_S11_orthologs.tsv
+```
+
+Chemosensory enrichment requires a curated crosswalk from the four families
+to the ortholog IDs used in Step 6. Provide a TSV with `ortholog_id` and
+`family` columns (`Obp`, `Or`, `Ir`, or `Gr`); the script deliberately does
+not guess IDs from names. When this file is supplied, Step 8 runs one-sided
+Fisher exact tests against all tested Step 6 orthologs and BH-adjusts across
+the reported method/comparison/family tests:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R \
+  --chemosensory-list data/reference/chemosensory_orthologs.tsv
+```
+
+If no chemosensory list is supplied, plotting and summary still run, and the
+report explicitly says enrichment was skipped. NOISeq uses probability
+`>= 0.95`; DESeq2 uses adjusted `p < 0.05` by default. These thresholds and
+the different analysis scopes are shown in the report and summary table;
+DESeq2's adjusted-p threshold is not equivalent to the paper's NOISeq
+probability threshold.
 
 ## Analysis steps
 
@@ -269,7 +313,8 @@ Enrichment and plotting remain planned work.
    for Steps 3–5.
 3. Merge species-specific counts with [`s6_merge_orthologs.py`](./s6_merge_orthologs.py).
 4. Run differential expression with [`s7_differential_expression.R`](./s7_differential_expression.R).
-5. Compare the results with the paper and document methods and thresholds.
+5. Summarize, visualize, and optionally test chemosensory enrichment with
+   [`s8_interpret_results.R`](./s8_interpret_results.R).
 
 See [the analysis plan](../docs/analysis-plan.md) for comparison scope and
 decisions that must be resolved before implementing the analysis.

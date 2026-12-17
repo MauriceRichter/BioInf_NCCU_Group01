@@ -19,6 +19,8 @@ thresholds so the updated results can be compared fairly with the paper.
 - `counts/`: gene-level counts and provenance.
 - `differential/`: DESeq2 tables and contrast summaries.
 - `figures/`: plots for the report and presentation.
+- `step8/`: Step 8 summary, optional enrichment results, paper-gene overlap,
+  and run report.
 
 The reported 231 differing genes and chemosensory-gene enrichment are
 benchmarks from the paper, not expected or guaranteed results. Do not treat

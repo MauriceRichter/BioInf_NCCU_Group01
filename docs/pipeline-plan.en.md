@@ -37,7 +37,7 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
 | 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) | Python |
 | 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`s7_differential_expression.R`](../code/s7_differential_expression.R) | NOISeq + DESeq2 |
-| 8 | Interpretation | DEGs + chemosensory gene list + paper's 231 genes | Enrichment tests, comparison tables; figures in `results/figures/` | Fisher's test, plotting | R or Python |
+| 8 | Interpretation | Step 7 results + optional chemosensory ortholog list and paper gene list | Summary/enrichment tables in `results/step8/`; figures in `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R) | R |
 
 Steps 3–5 are done once per species: each species' reads are aligned only to **its own** genome.
 
@@ -61,7 +61,7 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 - [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) — Steps 4–5.
 - [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) — Step 6.
 - [`s7_differential_expression.R`](../code/s7_differential_expression.R) — Step 7.
-- Step 8 (enrichment and plots) is not implemented yet.
+- [`s8_interpret_results.R`](../code/s8_interpret_results.R) — Step 8.
 
 - **Each step reads only the files written by the previous step**: Python and R communicate through TSV tables and do not call each other directly.
 - **Run every command inside the pixi environment** (`pixi run ...`) so the Mac and AUP use the same tool versions.
@@ -109,6 +109,25 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 - The merged matrix columns are run accessions, not metadata. Step 7 joins the
   sample sheet on `run_accession` to retrieve species, population, sex, and
   `library_id`.
+
+### Step 8: Interpretation and visualization
+
+- [`s8_interpret_results.R`](../code/s8_interpret_results.R) summarizes the
+  Step 7 result tables, plots NOISeq M-D panels and DESeq2 volcano plots, and
+  creates Venn-style male/female overlap panels for the project's NOISeq
+  contrasts. These are analogous original plots, not copies of paper artwork.
+- The paper reported 147 upregulated and 84 downregulated genes (231 total)
+  intersecting four species-by-sex comparisons. Our project uses two different
+  contrasts, including a Dsec population comparison, so its counts are not a
+  direct reproduction of that 231-gene set.
+- Chemosensory enrichment runs only when supplied a curated TSV mapping
+  `ortholog_id` to `family` (`Obp`, `Or`, `Ir`, or `Gr`). It uses all tested
+  Step 6 orthologs as background, one-sided Fisher exact tests, and BH
+  adjustment. If the optional list is absent, the script reports that
+  enrichment was skipped rather than inferring gene-family membership.
+- A paper-gene TSV with `ortholog_id` can optionally be passed to calculate
+  ID overlap with the supplementary gene set. Without that list, the script
+  reports the published 231-gene benchmark and its scope caveat only.
 
 ## 4. Experimental design and NOISeq vs DESeq2
 

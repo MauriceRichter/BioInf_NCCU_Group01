@@ -31,7 +31,7 @@
 | 5 | 計數 | BAM ＋ 該物種 GTF | `results/counts/<物種>_counts.tsv`（列＝基因，欄＝run） | featureCounts | 命令列 |
 | 6 | 合併 | 三張計數表 ＋ ortholog CSV ＋ 樣本清單 | `results/counts/ortholog_counts.tsv`（列＝ortholog，欄＝樣本） | 自己寫 | Python |
 | 7 | 差異表現 | 合併表 ＋ 樣本清單 | `results/differential/<方法>_<比較>.tsv` | NOISeq / DESeq2 | R |
-| 8 | 解讀 | 差異基因 ＋ 化學感受基因清單 ＋ 論文 231 個基因 | 富集檢定、比較表；圖放 `results/figures/` | Fisher 檢定、畫圖 | R 或 Python |
+| 8 | 解讀 | 第 7 步結果 ＋（可選）化學感受 ortholog 清單和論文基因清單 | 摘要／富集表放 `results/step8/`；圖放 `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R) | R |
 
 第 3–5 步每個物種各做一次：每個物種的 reads 只比對到**自己物種**的基因組。
 
@@ -57,7 +57,7 @@ code/
   s4_s5_align_and_count.py      第 4–5 步
   s6_merge_orthologs.py         第 6 步
   s7_differential_expression.R  第 7 步
-  05_enrichment_and_plots.R     第 8 步
+  s8_interpret_results.R        第 8 步
 run_all.sh                      依序呼叫上面每一個；可以指定 --raw-dir data/test/raw 跑小資料
 ```
 
@@ -65,6 +65,19 @@ run_all.sh                      依序呼叫上面每一個；可以指定 --raw
 - **所有指令都在 pixi 環境裡跑**（`pixi run ...`），Mac 和 AUP 的工具版本才會一致。
 - **先用小測試資料在 Mac 上把流程寫通，再到 AUP 上跑完整資料。**
 - 流程變複雜之後，可以改用 Snakemake：它能接續中斷的流程，也能同時呼叫 Python 和 R。現在先用 shell 腳本就夠了。
+
+### 第 8 步：結果解讀與視覺化
+
+- [`s8_interpret_results.R`](../code/s8_interpret_results.R) 彙整第 7 步結果，
+  繪製 NOISeq M-D 圖、DESeq2 volcano plot，以及 NOISeq 男女基因集合的
+  Venn 風格重疊圖。這些是用來比較結果的原創圖，不是論文圖檔的複製。
+- 論文的 231 個基因是四個物種×性別比較的交集（147 上調、84 下調）。
+  本專案的比較範圍不同，其中一組是 Dsec 的採樣地比較，因此不能把結果
+  數量視為直接重現 231 個基因。
+- 化學感受基因富集需要手動整理 `ortholog_id` 與 `family` 欄位的 TSV
+  （family 為 Obp、Or、Ir、Gr）。腳本以第 6 步所有已測 ortholog 為背景，
+  執行單尾 Fisher exact test 並對多項檢定做 BH 校正。若未提供清單，
+  報告會明確註明未執行富集，不會猜測基因家族。
 
 ## 3. 各步驟的細節和建議
 
