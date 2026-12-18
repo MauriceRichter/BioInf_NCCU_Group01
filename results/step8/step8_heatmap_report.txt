@@ -11,5 +11,8 @@ the one-to-one merged count matrix and is not the complete transcriptome.
 Unlike the paper, these plots do not use FPKM or pvclust multiscale
 bootstrap AU/BP values. Dmel panels appear only if Dmel runs are present
 in the Step 6 count matrix.
-Gene-family labels inferred from ortholog IDs can be incomplete; use a
-curated --annotations file if the ortholog IDs are not gene symbols.
+Automatic family assignment accepts standard gene symbols only:
+Obp/Ir/Gr followed by a number and letter, or Or followed by a number
+and letter / Orco. Other IDs and prefix lookalikes are excluded.
+Automatic assignment can still be incomplete; use a curated
+--annotations file when the IDs or symbols require a verified mapping.
