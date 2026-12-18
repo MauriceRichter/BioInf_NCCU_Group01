@@ -4,7 +4,7 @@
 
 * Maurice Richter, StudentID: 115509807
 * 顧韻宜, StudentID: 115753133 
-* 葛洪亮, StudnetID: 114753136 
+* 葛洪亮, StudentID: 114753136
 
 ### Demo
 
@@ -28,7 +28,8 @@ expression](code/s7_differential_expression.R). Their inputs, assumptions,
 and run commands are documented in the [code guide](code/README.md) and
 [pipeline plan](docs/pipeline-plan.en.md). The server run completed with
 10,022 complete orthologs and 13 excluded incomplete orthologs; Step 7 and
-the initial Step 8 visualizations also ran successfully.
+Step 8 outputs are tracked. The four family heatmaps need regeneration with
+the corrected gene-symbol matching rule described in the final report.
 
 ## Folder organization and project information
 
@@ -55,8 +56,9 @@ The presentation identifies these GEO series:
 The sample sheet contains all 20 run accessions and their run-to-sample, sex,
 and replicate mapping. Dmel is included in the data, but the selected Step 7
 comparisons use Dsec and Dsim only. Keep metadata and provenance in
-`data/metadata/`; raw FASTQ and generated intermediate files are excluded from
-Git.
+`data/metadata/`; raw FASTQ, reference indexes, and large alignment
+intermediates are excluded from Git. Curated QC reports, count summaries,
+differential-expression tables, and figures under `results/` are tracked.
 
 ### `code/`
 

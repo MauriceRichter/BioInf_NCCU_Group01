@@ -19,21 +19,24 @@ comparison caveats.
 
 ## Output locations
 
-- `qc/`: read and mapping quality summaries.
+- `qc/`: FastQC and MultiQC read-quality reports.
 - `counts/`: gene-level counts and ortholog merge output.
 - `differential/`: four NOISeq and two DESeq2 result tables.
-- `figures/`: Step 8 PDF/PNG plots, including heatmaps after the heatmap script
-  has been run on the server.
-- `step8/`: Step 8 summary, optional enrichment results, paper-gene overlap,
-  heatmap metadata, and run reports.
+- `figures/`: tracked Step 8 PDF/PNG plots; the four family heatmaps are
+  provisional until refreshed with the stricter symbol matching in
+  `code/s8_heatmaps.R`.
+- `step8/`: Step 8 summary, heatmap metadata, and run reports; enrichment and
+  paper-gene overlap tables are produced only when annotation/list inputs are
+  supplied.
 
 Step 6 produced 10,022 complete ortholog rows and excluded 13 incomplete
 orthologs in the reported server run. Step 7 produced four NOISeq tables and
-two DESeq2 tables; Step 8's plots and summary tables were also generated on
-the server. The shared [final report](../FINAL_README.md) includes the
-reported differential-expression totals and sex-overlap counts. Generated
-result files are excluded from Git, so the server's `step8/` directory remains
-the source of the detailed run outputs.
+two DESeq2 tables; Step 8's plots and summary tables were generated on the
+server and are tracked in this repository. The shared
+[final report](../FINAL_README.md) links the numerical summaries and describes
+the comparison limits. The `results/` contents are intended to remain
+versioned; raw FASTQ, reference indexes, and large alignment intermediates are
+excluded from Git.
 
 The reported 231 differing genes and chemosensory-gene enrichment are
 benchmarks from the paper, not expected or guaranteed results. Do not treat

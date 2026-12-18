@@ -1,53 +1,42 @@
-# Final project report
+# Final project results
 
-## Project question
+## Research question
 
-This project processes antennal RNA-seq data for *Drosophila sechellia* and
-its relatives, then compares gene-expression patterns with Shiao et al.
-(2015), “Expression Divergence of Chemosensory Genes between *Drosophila
-sechellia* and Its Sibling Species and Its Implications for Host Shift”
-(*Genome Biology and Evolution* 7:2843–2858,
+This project analyzes antennal RNA-seq data for *Drosophila sechellia* and
+compares gene-expression patterns with Shiao et al. (2015), “Expression
+Divergence of Chemosensory Genes between *Drosophila sechellia* and Its
+Sibling Species and Its Implications for Host Shift” (*Genome Biology and
+Evolution* 7:2843–2858,
 [doi:10.1093/gbe/evv183](https://doi.org/10.1093/gbe/evv183)).
 
-The paper and project do not test exactly the same biological contrasts.
-Consequently, paper numbers below are context, not expected outcomes or
-success criteria for this reanalysis.
+Our contrasts differ from the paper's, so the published results are context,
+not expected outcomes or success criteria for this analysis.
 
-## Data and workflow
+## Data and completed workflow
 
-The metadata sheet lists 20 paired-end SRA runs:
+The sample sheet contains 20 paired-end SRA runs: Dsec Taiwan, Dsec Japan,
+Dsim Japan, and Dmel Taiwan. The selected Step 6 merge used the Dsec and Dsim
+count tables only. Consequently, the current Step 7 results and heatmaps
+contain Dsec and Dsim data, not Dmel.
 
-- *D. sechellia*, Taiwan: 6 lanes/runs
-- *D. sechellia*, Japan: 6 lanes/runs
-- *D. simulans*, Japan: 6 lanes/runs
-- *D. melanogaster*, Taiwan: 2 runs (one per sex)
+The analysis ran through read QC (Steps 1–2), reference preparation and
+alignment/counting (Steps 3–5), ortholog merging (Step 6), differential
+expression (Step 7), and interpretation (Step 8). Curated outputs are
+committed under [`results/`](results/). Raw FASTQ files, reference indexes,
+and large alignment intermediates remain outside Git.
 
-Runs sharing a `library_id` are sequencing lanes from the same library, not
-independent biological replicates. The sample sheet and provenance are
-documented in [`data/metadata/README.md`](data/metadata/README.md).
-
-The implemented pipeline covers read preparation and QC (Steps 1–2),
-reference preparation/alignment/counting (Steps 3–5), one-to-one ortholog
-count merging (Step 6), differential-expression analysis (Step 7), and
-interpretation/visualization (Step 8). See the [pipeline plan](docs/pipeline-plan.en.md)
-and [code guide](code/README.md) for commands and assumptions.
-
-## Results confirmed from the server run
-
-The following values and outputs were explicitly reported from the completed
-server run:
-
-| Stage | Confirmed result |
+| Stage | Result |
 | --- | --- |
-| Step 6 | 10,022 complete orthologs written; 13 incomplete orthologs excluded |
-| Step 7 | Four NOISeq result tables and two DESeq2 result tables written |
-| Step 8 interpretation | Summary/count plots, NOISeq M-D plots, DESeq2 volcano plots, and sex-overlap plots written as PDF and PNG |
-| Chemosensory enrichment | Not run; no curated ortholog-to-family annotation list was supplied |
+| QC | FastQC reports for the sequenced read ends and a MultiQC report are under [`results/qc/`](results/qc/). The reports are provided for inspection; this README does not claim all QC checks passed. |
+| Step 6 | 10,022 complete orthologs written; 13 incomplete orthologs excluded. |
+| Step 7 | Four sex-stratified NOISeq tables and two DESeq2 tables. |
+| Step 8 | Summary tables, report, and plots are under [`results/step8/`](results/step8/) and [`results/figures/`](results/figures/). Chemosensory enrichment was skipped because a curated ortholog-to-family list was not supplied. |
 
-### Differential-expression totals
+## Differential-expression results
 
-The following are the results reported by Step 8. `n_tested` counts rows with
-a usable test statistic; up/down counts are oriented to the named test group.
+These are the Step 8 summary values. Direction is relative to the named test
+group. NOISeq uses a probability cutoff; DESeq2 uses adjusted p-values, so
+their counts are not directly interchangeable.
 
 | Method | Comparison | Sex/model | Tested | Significant | Up in test group | Down in test group | Criterion |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -58,15 +47,15 @@ a usable test statistic; up/down counts are oriented to the named test group.
 | DESeq2 | Dsec Japan vs Dsim Japan | Combined model | 9,983 | 3,647 | 1,876 | 1,771 | `padj < 0.05` |
 | DESeq2 | Dsec Taiwan vs Dsec Japan | Combined model | 9,983 | 1,047 | 274 | 773 | `padj < 0.05` |
 
-NOISeq's sex-stratified Japan species contrast returned substantially more
-calls in males (1,560) than females (812). The Taiwan-versus-Japan contrast
-within Dsec returned 161 female and 163 male calls. DESeq2's shared-effects
-model returned 3,647 calls for the Japan species contrast and 1,047 for the
-within-Dsec population contrast. These method totals should not be treated as
-directly interchangeable: NOISeq and DESeq2 use different statistics and
-criteria, and DESeq2 pools sex effects in this model.
+The Japan species comparison returned more NOISeq calls in males than
+females. The Taiwan-versus-Japan comparison within Dsec returned similar
+numbers in the two sexes. These are descriptive patterns, not evidence of a
+sex interaction.
 
 ### NOISeq direction overlap between sexes
+
+The overlap counts below include significant genes called in the same
+direction in the male and female NOISeq analyses.
 
 | Comparison | Direction | Male only | Shared | Female only | Male total | Female total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -75,113 +64,95 @@ criteria, and DESeq2 pools sex effects in this model.
 | Dsec Taiwan vs Dsec Japan | Up | 7 | 16 | 12 | 23 | 28 |
 | Dsec Taiwan vs Dsec Japan | Down | 64 | 76 | 57 | 140 | 133 |
 
-The sex-overlap values compare significant genes with the same effect
-direction in the two sex-specific NOISeq analyses. They are not additional
-independent tests and do not establish a sex interaction.
+The overlap is not an additional test and does not establish a sex effect.
+The DESeq2 model pools sexes with shared effects and assumes no
+sex-by-comparison interaction. It has few library-level samples; interpret
+all significance calls cautiously.
 
-The server's detailed tables are `results/step8/step8_de_summary.tsv` and
-`results/step8/step8_noi_sex_overlap.tsv`; the interpretation and caveats are
-in `results/step8/step8_report.txt`.
+Detailed files:
 
-The initial Step 6 command supplied only Dsec and Dsim count tables. Therefore
-the current merged matrix, and heatmaps made from it, will not include the
-Dmel libraries unless Step 6 is rerun with `--dmel-counts`. Dmel is available
-in the metadata and its species-specific count table was produced during
-alignment/counting.
+- [Differential-expression summary](results/step8/step8_de_summary.tsv)
+- [NOISeq sex-overlap table](results/step8/step8_noi_sex_overlap.tsv)
+- [Step 8 interpretation report](results/step8/step8_report.txt)
+- [All differential-expression tables](results/differential/)
+
+## Figures
+
+Step 8 plots and their PDF versions are in [`results/figures/`](results/figures/):
+
+- [Significant-call totals (PNG)](results/figures/step8_significant_counts.png)
+- [NOISeq sex overlap (PNG)](results/figures/step8_noi_sex_overlap.png)
+- [NOISeq M-D plots (PDF)](results/figures/step8_noi_md.pdf)
+- [DESeq2 volcano plots (PDF)](results/figures/step8_deseq2_volcano.pdf)
+- [Top-variable ortholog heatmap (PNG)](results/figures/step8_heatmap_top_variable_orthologs.png)
+- Family heatmaps: [Obp](results/figures/step8_heatmap_Obp_rank.png),
+  [Or](results/figures/step8_heatmap_Or_rank.png),
+  [Ir](results/figures/step8_heatmap_Ir_rank.png), and
+  [Gr](results/figures/step8_heatmap_Gr_rank.png)
+
+**Heatmap status:** the checked-in family heatmaps and their manifest were
+generated using a broad prefix rule that included unrelated symbols such as
+`orb` and `grass`. The heatmap script now uses stricter standard gene-symbol
+patterns. Rerun it on the server before presenting or interpreting those four
+family panels:
+
+```sh
+pixi run Rscript code/s8_heatmaps.R
+```
+
+The script aggregates technical lanes by `library_id`, calculates CPM, and
+ranks each family within each library. The top-variable panel is a separate
+view of the most variable orthologs in the merged matrix. These plots are
+analogous to the paper's heatmaps, not reproductions: they use count-derived
+CPM rather than FPKM and do not compute pvclust AU/BP bootstrap support.
+The current matrix includes six Dsec/Dsim libraries and no Dmel.
 
 ## Comparison with Shiao et al. (2015)
 
-### What the paper reported
+The paper compared Dsec with both *D. melanogaster* and *D. simulans*,
+separately for males and females: four species-by-sex comparisons. Its
+ortholog set contained 10,034 single-copy genes; eight chemosensory genes
+were excluded because of duplication, gene loss, or uncertain orthology.
+Using NOISeq `q >= 0.95`, the intersection across all four comparisons
+contained 147 genes upregulated and 84 downregulated in Dsec (231 total).
+Eighteen of those genes were chemosensory (13 up, 5 down; 7.8% overall).
+The paper highlighted candidates including `Obp50a`, `Or85c`, and `Ir84a`.
 
-- The paper compared Dsec with both *D. melanogaster* and *D. simulans*,
-  separately for males and females: four species-by-sex comparisons.
-- Its orthologous gene set contained 10,034 single-copy genes. Eight
-  chemosensory genes were excluded from that differential-expression set
-  because of duplication, gene loss, or uncertain orthology.
-- Using NOISeq probability `q >= 0.95`, the intersection across the four
-  comparisons contained 147 genes upregulated and 84 downregulated in Dsec
-  (231 total).
-- Of those 231 genes, 18 were chemosensory: 13 upregulated and 5
-  downregulated. The paper reported 7.8% chemosensory genes overall and a
-  larger proportion among upregulated genes.
-- Notable reported candidates included strong upregulation of `Obp50a`,
-  `Or85c`, and `Ir84a`. The authors emphasized that expression patterns alone
-  do not prove a gene's causal role in host adaptation.
-- Figures 2–4 show Or, Ir, and Obp family heatmaps. Supplementary figures
-  include Gr and broader transcriptome profiles. The paper ranked FPKM values
-  within gene families and used hierarchical clustering with pvclust
-  multiscale-bootstrap AU/BP support. Its heatmaps showed divergent Or and Ir
-  profiles; Obp profiles also differed, while Gr and the remaining
-  transcriptome did not show significant divergence in the reported analysis.
+The project instead tests Dsec Japan vs Dsim Japan and Dsec Taiwan vs Dsec
+Japan. The latter is a within-species population comparison. Our pipeline
+uses featureCounts-derived integer counts, NOISeq, and DESeq2 rather than the
+paper's Cufflinks/FPKM workflow. The paper's 231 genes are an intersection
+over four different contrasts and cannot be directly compared with any one
+of our totals. The 10,022 merged orthologs likewise should not be read as a
+biological difference from the paper's 10,034: annotation versions and
+inclusion rules may differ.
 
-### How our analysis differs
+No direct overlap with the paper's 231 genes or chemosensory enrichment was
+computed. Both require a curated gene-list/ortholog crosswalk; the enrichment
+script explicitly skipped its test when no chemosensory list was supplied.
+The current family plots also need regeneration before they can support
+family-level interpretation.
 
-Our Step 7 comparisons are:
+## Reproducibility
 
-1. Dsec Japan versus Dsim Japan, separately by sex in NOISeq and with a
-   shared-effects DESeq2 contrast.
-2. Dsec Taiwan versus Dsec Japan, separately by sex in NOISeq and with a
-   shared-effects DESeq2 contrast.
-
-The second is a population/strain comparison within Dsec, not a comparison
-between species. Our workflow uses featureCounts-derived integer counts,
-NOISeq and DESeq2; it does not reproduce the paper's Cufflinks/FPKM analysis.
-DESeq2 sums sequencing lanes by `library_id`; technical lanes should not be
-counted as independent biological replicates. The sample structure and small
-number of independent libraries limit statistical power, so interpret
-significance cautiously.
-
-The paper's 231 genes are an intersection over four different contrasts and
-cannot be directly compared with a single project contrast. Similarly, 10,022
-merged rows versus the paper's 10,034 orthologs is not by itself a biological
-result: annotation versions, count availability, and inclusion/exclusion
-rules may differ.
-
-Our current summary does not identify which of the significant orthologs are
-chemosensory genes. A family-level comparison with the paper's 18
-chemosensory genes requires a curated ortholog-to-family annotation; the
-enrichment test was explicitly skipped without it. Also, the numeric NOISeq
-overlaps above do not reproduce the paper's four-way intersection of 147 up
-and 84 down genes.
-
-### Heatmap interpretation
-
-[`code/s8_heatmaps.R`](code/s8_heatmaps.R) creates rank-based family panels
-for Obp, Or, Ir, and Gr, plus a separate top-variable-ortholog panel. It sums
-technical lanes, converts counts to CPM, and ranks expression within each
-family for each available library. This follows the paper's rank-heatmap
-presentation but is not a numerical reproduction: the source values,
-available species, and clustering support differ. The script does not
-calculate pvclust AU/BP bootstrap probabilities, and the top-variable panel is
-a subset of the merged one-to-one ortholog matrix rather than the complete
-transcriptome.
-
-Run both Step 8 scripts after their inputs are ready:
+Run the interpretation and heatmap steps from the repository root after
+Step 7:
 
 ```sh
 pixi run Rscript code/s8_interpret_results.R
 pixi run Rscript code/s8_heatmaps.R
 ```
 
-For paper-like three-species heatmaps, first rebuild the merged count matrix
-with the Dmel count table as described in the
-[Step 8 code guide](code/README.md). If `ortholog_id` values are not gene
-symbols beginning with `Obp`, `Or`, `Ir`, or `Gr`, pass a curated
-`--annotations` TSV containing `ortholog_id` and `family` columns (and
-optionally `gene_name`).
-
-## Reproducibility and interpretation
-
-Generated count matrices, differential-expression tables, and plots are
-excluded from Git. Preserve the server's `results/` outputs and the
-`step7_sessionInfo.txt` / `step8*_sessionInfo.txt` records alongside any
-presentation or submitted report. To add exact project gene totals to this
-report, use the generated `step8_de_summary.tsv`; do not infer them from the
-paper's values.
+The script usage, input requirements, and limitations are documented in
+[`code/README.md`](code/README.md) and the
+[pipeline plan](docs/pipeline-plan.en.md). R session and package versions
+used for the server run are recorded in
+[`results/differential/step7_sessionInfo.txt`](results/differential/step7_sessionInfo.txt)
+and [`results/step8/`](results/step8/).
 
 ### Reference
 
 Shiao, M.-S. et al. (2015). “Expression Divergence of Chemosensory Genes
-between *Drosophila sechellia* and Its Sibling Species and Its Implications for
-Host Shift.” *Genome Biology and Evolution* 7(10):2843–2858.
+between *Drosophila sechellia* and Its Sibling Species and Its Implications
+for Host Shift.” *Genome Biology and Evolution* 7(10):2843–2858.
 [https://doi.org/10.1093/gbe/evv183](https://doi.org/10.1093/gbe/evv183).

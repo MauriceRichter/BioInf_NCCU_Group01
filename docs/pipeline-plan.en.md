@@ -17,13 +17,14 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 
 | Step | Status |
 |---|---|
-| 1 Download FASTQ | Mostly done on AUP (count to be confirmed); small test data on the Mac in `data/test/raw/` (first 100,000 read pairs per run) |
-| 2 Quality control | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) runs FastQC during download; MultiQC summary not done yet |
-| 3 Reference genome | Downloaded on the Mac to `data/reference/<species>/` (FASTA + GFF), sources recorded in `SOURCES.tsv`; GFF → GTF conversion and index building not done; not yet downloaded on AUP |
-| 4–5 | Script and small-data tests are in place; full AMD-server run is in progress |
-| 6–7 | Scripts prepared; require the finished count tables and ortholog CSV |
-| 8 | Not started |
-| Environment | `pixi.toml` / `pixi.lock` created; all tools run on the Mac; not yet tried on AUP |
+| 1 Download FASTQ | Completed on the AUP server for the selected 20-run sample sheet; raw reads remain server-side |
+| 2 Quality control | FastQC and MultiQC reports are available under `results/qc/` |
+| 3 Reference genome | FlyBase references were prepared for alignment and counting; large indexes/intermediates remain server-side |
+| 4–5 | Alignment and featureCounts completed; per-species run outputs remain in the server data area |
+| 6 | Completed: 10,022 complete Dsec/Dsim orthologs; 13 incomplete rows excluded; Dmel was not supplied to the reported merge |
+| 7 | Completed: four NOISeq and two DESeq2 result tables are tracked under `results/differential/` |
+| 8 | Summary tables and plots are tracked under `results/`; family heatmaps need regeneration after the stricter symbol-matching fix |
+| Environment | The full pipeline was run on the AUP server with Pixi; see the tracked session information files |
 
 ## 2. Overall pipeline: inputs, outputs, and storage location for each step
 

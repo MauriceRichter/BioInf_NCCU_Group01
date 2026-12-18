@@ -320,10 +320,12 @@ Run it after Step 6:
 pixi run Rscript code/s8_heatmaps.R
 ```
 
-Family names are inferred from `ortholog_id` values beginning with `Obp`,
-`Or`, `Ir`, or `Gr`. If the ortholog IDs are not gene symbols, provide a
-curated mapping file with `ortholog_id` and `family` columns; `gene_name` is
-optional:
+Family names are inferred only from standard symbol patterns: `Obp`, `Ir`,
+and `Gr` followed by a number and letter, or `Or` followed by a number and
+letter / `Orco`. This avoids treating unrelated symbols such as `orb` or
+`grass` as chemosensory genes. Other names are excluded from family panels.
+For nonstandard IDs or a verified mapping, provide a curated file with
+`ortholog_id` and `family` columns; `gene_name` is optional:
 
 ```sh
 pixi run Rscript code/s8_heatmaps.R \
@@ -347,7 +349,9 @@ pixi run Rscript code/s8_heatmaps.R
 These are analogous plots, not an exact reproduction: this project uses
 featureCounts-derived CPM and does not calculate the paper's pvclust AU/BP
 bootstrap support. The whole-transcriptome-style panel contains only the top
-variable orthologs in the one-to-one merged matrix.
+variable orthologs in the one-to-one merged matrix. The currently committed
+family heatmaps predate the stricter symbol matching above; rerun the command
+to refresh the plots, manifest, and report before using the family panels.
 
 ## Analysis steps
 

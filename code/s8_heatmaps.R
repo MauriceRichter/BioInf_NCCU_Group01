@@ -23,7 +23,7 @@ parse_arguments <- function(args) {
       "  --figures-dir PATH     Figure output directory\n",
       "  --out-dir PATH         Heatmap report output directory\n",
       "  --top-variable NUMBER  Number of variable orthologs for transcriptome plot (default 500)\n\n",
-      "Family labels are inferred from ortholog IDs beginning with Obp, Or, Ir, or Gr.\n",
+      "Family labels are inferred from standard Obp/Or/Ir/Gr gene-symbol patterns.\n",
       "Use --annotations when IDs are not gene symbols.\n",
       sep = ""
     )
@@ -196,8 +196,18 @@ aggregate_libraries <- function(counts, samples) {
 
 read_annotations <- function(path, ids) {
   if (is.null(path)) {
-    family <- sub("^(Obp|Or|Ir|Gr).*", "\\1", ids, ignore.case = TRUE)
-    recognized <- grepl("^(Obp|Or|Ir|Gr)[[:alnum:]_.-]*$", ids, ignore.case = TRUE)
+    family_patterns <- c(
+      Obp = "^Obp[0-9]+[[:alpha:]]+$",
+      Or = "^Or([0-9]+[[:alpha:]]+|co)$",
+      Ir = "^Ir[0-9]+[[:alpha:]]+$",
+      Gr = "^Gr[0-9]+[[:alpha:]]+$"
+    )
+    family <- rep(NA_character_, length(ids))
+    for (family_name in names(family_patterns)) {
+      matched <- grepl(family_patterns[[family_name]], ids, ignore.case = TRUE)
+      family[matched] <- family_name
+    }
+    recognized <- !is.na(family)
     annotations <- data.frame(
       ortholog_id = ids[recognized],
       family = tools::toTitleCase(tolower(family[recognized])),
@@ -396,8 +406,11 @@ main <- function() {
       "Unlike the paper, these plots do not use FPKM or pvclust multiscale",
       "bootstrap AU/BP values. Dmel panels appear only if Dmel runs are present",
       "in the Step 6 count matrix.",
-      "Gene-family labels inferred from ortholog IDs can be incomplete; use a",
-      "curated --annotations file if the ortholog IDs are not gene symbols."
+      "Automatic family assignment accepts standard gene symbols only:",
+      "Obp/Ir/Gr followed by a number and letter, or Or followed by a number",
+      "and letter / Orco. Other IDs and prefix lookalikes are excluded.",
+      "Automatic assignment can still be incomplete; use a curated",
+      "--annotations file when the IDs or symbols require a verified mapping."
     ),
     file.path(settings$out_dir, "step8_heatmap_report.txt")
   )

@@ -13,11 +13,14 @@
 
 | 步驟 | 狀態 |
 |---|---|
-| 1 下載 FASTQ | AUP 上大致完成（數量待確認）；Mac 上有小測試資料 `data/test/raw/`（每個 run 前 10 萬對 reads） |
-| 2 品質檢查 | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) 下載時會順便跑 FastQC；MultiQC 彙整還沒做 |
-| 3 參考基因組 | Mac 上已下載到 `data/reference/<物種>/`（FASTA + GFF），來源記在 `SOURCES.tsv`；GFF 轉 GTF、建索引還沒做；AUP 上還沒下載 |
-| 4–8 | 還沒開始，**還沒有任何 results** |
-| 環境 | `pixi.toml` / `pixi.lock` 已建好，Mac 上所有工具都能跑；AUP 上還沒試 |
+| 1 下載 FASTQ | 已在 AUP 伺服器完成目前樣本表中的 20 個 runs；原始 reads 保留在伺服器 |
+| 2 品質檢查 | FastQC 與 MultiQC 報告已放在 `results/qc/` |
+| 3 參考基因組 | FlyBase 參考資料已準備好供比對與計數；大型索引與中間檔留在伺服器 |
+| 4–5 | 比對與 featureCounts 已完成；每個物種的 run 輸出仍留在伺服器資料目錄 |
+| 6 | 已完成：Dsec/Dsim 合併得到 10,022 個完整 ortholog，排除 13 個不完整項目；報告中的 merge 未加入 Dmel |
+| 7 | 已完成：四份 NOISeq 與兩份 DESeq2 結果表已追蹤於 `results/differential/` |
+| 8 | 摘要表與圖已追蹤於 `results/`；修正嚴格基因符號比對後，需重新產生 family heatmaps |
+| 環境 | 完整流程使用 AUP 上的 Pixi 執行；版本資訊記錄於追蹤的 sessionInfo 檔案 |
 
 ## 2. 整體流程：每一步的輸入、輸出、存放位置
 
