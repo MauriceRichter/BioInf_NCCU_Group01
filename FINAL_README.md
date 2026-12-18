@@ -44,13 +44,44 @@ server run:
 | Step 8 interpretation | Summary/count plots, NOISeq M-D plots, DESeq2 volcano plots, and sex-overlap plots written as PDF and PNG |
 | Chemosensory enrichment | Not run; no curated ortholog-to-family annotation list was supplied |
 
-The exact per-contrast significant-gene totals are run-specific and are
-recorded in `results/step8/step8_de_summary.tsv` on the server. That generated
-file and the differential-expression tables are excluded from Git, and their
-contents were not included in the available run log; this report therefore
-does not guess or reproduce those counts. The Step 8 report and overlap table
-are in `results/step8/step8_report.txt` and
-`results/step8/step8_noi_sex_overlap.tsv`.
+### Differential-expression totals
+
+The following are the results reported by Step 8. `n_tested` counts rows with
+a usable test statistic; up/down counts are oriented to the named test group.
+
+| Method | Comparison | Sex/model | Tested | Significant | Up in test group | Down in test group | Criterion |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| NOISeq | Dsec Japan vs Dsim Japan | Female | 9,865 | 812 | 430 | 382 | `prob >= 0.95` |
+| NOISeq | Dsec Japan vs Dsim Japan | Male | 9,925 | 1,560 | 543 | 1,017 | `prob >= 0.95` |
+| NOISeq | Dsec Taiwan vs Dsec Japan | Female | 9,767 | 161 | 28 | 133 | `prob >= 0.95` |
+| NOISeq | Dsec Taiwan vs Dsec Japan | Male | 9,865 | 163 | 23 | 140 | `prob >= 0.95` |
+| DESeq2 | Dsec Japan vs Dsim Japan | Combined model | 9,983 | 3,647 | 1,876 | 1,771 | `padj < 0.05` |
+| DESeq2 | Dsec Taiwan vs Dsec Japan | Combined model | 9,983 | 1,047 | 274 | 773 | `padj < 0.05` |
+
+NOISeq's sex-stratified Japan species contrast returned substantially more
+calls in males (1,560) than females (812). The Taiwan-versus-Japan contrast
+within Dsec returned 161 female and 163 male calls. DESeq2's shared-effects
+model returned 3,647 calls for the Japan species contrast and 1,047 for the
+within-Dsec population contrast. These method totals should not be treated as
+directly interchangeable: NOISeq and DESeq2 use different statistics and
+criteria, and DESeq2 pools sex effects in this model.
+
+### NOISeq direction overlap between sexes
+
+| Comparison | Direction | Male only | Shared | Female only | Male total | Female total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Dsec Japan vs Dsim Japan | Up | 157 | 386 | 44 | 543 | 430 |
+| Dsec Japan vs Dsim Japan | Down | 659 | 358 | 24 | 1,017 | 382 |
+| Dsec Taiwan vs Dsec Japan | Up | 7 | 16 | 12 | 23 | 28 |
+| Dsec Taiwan vs Dsec Japan | Down | 64 | 76 | 57 | 140 | 133 |
+
+The sex-overlap values compare significant genes with the same effect
+direction in the two sex-specific NOISeq analyses. They are not additional
+independent tests and do not establish a sex interaction.
+
+The server's detailed tables are `results/step8/step8_de_summary.tsv` and
+`results/step8/step8_noi_sex_overlap.tsv`; the interpretation and caveats are
+in `results/step8/step8_report.txt`.
 
 The initial Step 6 command supplied only Dsec and Dsim count tables. Therefore
 the current merged matrix, and heatmaps made from it, will not include the
@@ -105,6 +136,13 @@ cannot be directly compared with a single project contrast. Similarly, 10,022
 merged rows versus the paper's 10,034 orthologs is not by itself a biological
 result: annotation versions, count availability, and inclusion/exclusion
 rules may differ.
+
+Our current summary does not identify which of the significant orthologs are
+chemosensory genes. A family-level comparison with the paper's 18
+chemosensory genes requires a curated ortholog-to-family annotation; the
+enrichment test was explicitly skipped without it. Also, the numeric NOISeq
+overlaps above do not reproduce the paper's four-way intersection of 147 up
+and 84 down genes.
 
 ### Heatmap interpretation
 

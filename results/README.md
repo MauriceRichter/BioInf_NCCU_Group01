@@ -1,33 +1,39 @@
 # Results
 
-## Reproduction scope
+## Analysis scope
 
-Reproduce the antennal gene-expression comparisons from Shiao et al. as far as
-the assignment data allow. The current datasets cover *D. sechellia* from
-Taiwan and Japan and *D. simulans* from Japan; the *D. melanogaster* series
-mentioned in the presentation is outside the current assignment scope.
+The reported Step 7 analyses compare *D. sechellia* Japan with *D. simulans*
+Japan and compare *D. sechellia* Taiwan with *D. sechellia* Japan. The
+*D. melanogaster* series is present in the metadata and its counts were
+produced, but it was not included in the Step 6 merge command used for these
+reported results.
 
-## Improvement over the paper's workflow
+## Method and comparison limits
 
-Use DESeq2 instead of NOISeq for differential-expression testing. Document
-the selected references, quantification method, sample design, and statistical
-thresholds so the updated results can be compared fairly with the paper.
+The project reports both NOISeq and DESeq2 results. It uses featureCounts
+integer counts rather than reproducing the paper's Cufflinks/FPKM workflow.
+The Taiwan-versus-Japan contrast is a within-species population comparison,
+not the species contrast used to define the paper's four-way intersection.
+See [the final report](../FINAL_README.md) for the numerical summary and
+comparison caveats.
 
-## Planned outputs
+## Output locations
 
 - `qc/`: read and mapping quality summaries.
-- `counts/`: gene-level counts and provenance.
-- `differential/`: DESeq2 tables and contrast summaries.
-- `figures/`: plots for the report and presentation.
+- `counts/`: gene-level counts and ortholog merge output.
+- `differential/`: four NOISeq and two DESeq2 result tables.
+- `figures/`: Step 8 PDF/PNG plots, including heatmaps after the heatmap script
+  has been run on the server.
 - `step8/`: Step 8 summary, optional enrichment results, paper-gene overlap,
-  and run report.
+  heatmap metadata, and run reports.
 
 Step 6 produced 10,022 complete ortholog rows and excluded 13 incomplete
 orthologs in the reported server run. Step 7 produced four NOISeq tables and
 two DESeq2 tables; Step 8's plots and summary tables were also generated on
-the server. The exact differential-expression totals are in
-`step8/step8_de_summary.tsv`; generated results are excluded from Git, so the
-server's result directory is the source of those run-specific values.
+the server. The shared [final report](../FINAL_README.md) includes the
+reported differential-expression totals and sex-overlap counts. Generated
+result files are excluded from Git, so the server's `step8/` directory remains
+the source of the detailed run outputs.
 
 The reported 231 differing genes and chemosensory-gene enrichment are
 benchmarks from the paper, not expected or guaranteed results. Do not treat
