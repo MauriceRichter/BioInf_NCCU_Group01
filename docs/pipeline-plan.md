@@ -31,7 +31,7 @@
 | 5 | 計數 | BAM ＋ 該物種 GTF | `results/counts/<物種>_counts.tsv`（列＝基因，欄＝run） | featureCounts | 命令列 |
 | 6 | 合併 | 三張計數表 ＋ ortholog CSV ＋ 樣本清單 | `results/counts/ortholog_counts.tsv`（列＝ortholog，欄＝樣本） | 自己寫 | Python |
 | 7 | 差異表現 | 合併表 ＋ 樣本清單 | `results/differential/<方法>_<比較>.tsv` | NOISeq / DESeq2 | R |
-| 8 | 解讀 | 第 7 步結果 ＋（可選）化學感受 ortholog 清單和論文基因清單 | 摘要／富集表放 `results/step8/`；圖放 `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R) | R |
+| 8 | 解讀 | 第 7 步結果 ＋（可選）化學感受 ortholog 清單和論文基因清單 | 摘要／富集表放 `results/step8/`；圖放 `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R)、[`s8_heatmaps.R`](../code/s8_heatmaps.R) | R |
 
 第 3–5 步每個物種各做一次：每個物種的 reads 只比對到**自己物種**的基因組。
 
@@ -58,6 +58,7 @@ code/
   s6_merge_orthologs.py         第 6 步
   s7_differential_expression.R  第 7 步
   s8_interpret_results.R        第 8 步
+  s8_heatmaps.R                 第 8 步 heatmap
 run_all.sh                      依序呼叫上面每一個；可以指定 --raw-dir data/test/raw 跑小資料
 ```
 

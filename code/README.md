@@ -305,6 +305,50 @@ the different analysis scopes are shown in the report and summary table;
 DESeq2's adjusted-p threshold is not equivalent to the paper's NOISeq
 probability threshold.
 
+### Paper-style expression heatmaps
+
+[`s8_heatmaps.R`](./s8_heatmaps.R) creates rank-based expression heatmaps for
+the Obp, Or, Ir, and Gr families, plus a separate heatmap of the most variable
+orthologs. It sums lanes belonging to the same `library_id`, calculates CPM,
+and ranks genes within each family for every library, following the paper's
+rank-heatmap idea. It writes PDF and PNG files to `results/figures/` and a
+sample/normalization report to `results/step8/`.
+
+Run it after Step 6:
+
+```sh
+pixi run Rscript code/s8_heatmaps.R
+```
+
+Family names are inferred from `ortholog_id` values beginning with `Obp`,
+`Or`, `Ir`, or `Gr`. If the ortholog IDs are not gene symbols, provide a
+curated mapping file with `ortholog_id` and `family` columns; `gene_name` is
+optional:
+
+```sh
+pixi run Rscript code/s8_heatmaps.R \
+  --annotations data/reference/chemosensory_orthologs.tsv
+```
+
+The existing Step 6 command used only Dsec and Dsim count files, so those
+heatmaps will omit Dmel. To include the paper's Dmel groups, rebuild the
+ortholog matrix with the Dmel count table as well, then rerun the heatmap
+script:
+
+```sh
+pixi run python code/s6_merge_orthologs.py \
+  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
+  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
+  --dmel-counts data/processed/pipeline/counts/dmel_counts.tsv \
+  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
+pixi run Rscript code/s8_heatmaps.R
+```
+
+These are analogous plots, not an exact reproduction: this project uses
+featureCounts-derived CPM and does not calculate the paper's pvclust AU/BP
+bootstrap support. The whole-transcriptome-style panel contains only the top
+variable orthologs in the one-to-one merged matrix.
+
 ## Analysis steps
 
 1. **Data preparation:** Download and convert SRA runs, then run FastQC using

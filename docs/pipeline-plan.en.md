@@ -37,7 +37,7 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
 | 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) | Python |
 | 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`s7_differential_expression.R`](../code/s7_differential_expression.R) | NOISeq + DESeq2 |
-| 8 | Interpretation | Step 7 results + optional chemosensory ortholog list and paper gene list | Summary/enrichment tables in `results/step8/`; figures in `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R) | R |
+| 8 | Interpretation | Step 7 results + optional chemosensory ortholog list and paper gene list | Summary/enrichment tables in `results/step8/`; figures in `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R), [`s8_heatmaps.R`](../code/s8_heatmaps.R) | R |
 
 Steps 3–5 are done once per species: each species' reads are aligned only to **its own** genome.
 
@@ -62,6 +62,7 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 - [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) — Step 6.
 - [`s7_differential_expression.R`](../code/s7_differential_expression.R) — Step 7.
 - [`s8_interpret_results.R`](../code/s8_interpret_results.R) — Step 8.
+- [`s8_heatmaps.R`](../code/s8_heatmaps.R) — Step 8 family-ranked and variable-ortholog heatmaps.
 
 - **Each step reads only the files written by the previous step**: Python and R communicate through TSV tables and do not call each other directly.
 - **Run every command inside the pixi environment** (`pixi run ...`) so the Mac and AUP use the same tool versions.
