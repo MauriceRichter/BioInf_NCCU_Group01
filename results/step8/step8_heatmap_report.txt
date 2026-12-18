@@ -1,0 +1,15 @@
+Heatmap interpretation and method
+
+Orthologs in count matrix: 10022.
+Libraries after summing technical lanes: 6.
+Species available: Dsec, Dsim.
+Family panels (Obp, Or, Ir, Gr) use CPM-normalized counts ranked within
+each family separately for every library, analogous to the paper's
+within-family ranked-expression heatmaps.
+The transcriptome panel displays only the most variable orthologs from
+the one-to-one merged count matrix and is not the complete transcriptome.
+Unlike the paper, these plots do not use FPKM or pvclust multiscale
+bootstrap AU/BP values. Dmel panels appear only if Dmel runs are present
+in the Step 6 count matrix.
+Gene-family labels inferred from ortholog IDs can be incomplete; use a
+curated --annotations file if the ortholog IDs are not gene symbols.
