@@ -4,7 +4,7 @@
 
 * Maurice Richter, StudentID: 115509807
 * 顧韻宜, StudentID: 115753133 
-* 葛洪亮, StudnetID: 114753136 
+* 葛洪亮, StudentID: 114753136
 
 ### Demo
 
@@ -22,12 +22,14 @@ The download is estimated at about 120 GB of compressed FASTQ data, in addition 
 archives and temporary extraction space. Check the server's available storage
 before starting; see [the server instructions](code/README.md).
 
-The Step 6 and 7 scripts are prepared in step order: [Step 6,
+The Step 6 and 7 scripts are available in step order: [Step 6,
 ortholog-count merging](code/s6_merge_orthologs.py), and [Step 7, differential
 expression](code/s7_differential_expression.R). Their inputs, assumptions,
 and run commands are documented in the [code guide](code/README.md) and
-[pipeline plan](docs/pipeline-plan.en.md); they have not yet been run on the
-full count tables.
+[pipeline plan](docs/pipeline-plan.en.md). The server run completed with
+10,022 complete orthologs and 13 excluded incomplete orthologs; Step 7 and
+Step 8 outputs are tracked. The four family heatmaps need regeneration with
+the corrected gene-symbol matching rule described in the final report.
 
 ## Folder organization and project information
 
@@ -54,23 +56,23 @@ The presentation identifies these GEO series:
 The sample sheet contains all 20 run accessions and their run-to-sample, sex,
 and replicate mapping. Dmel is included in the data, but the selected Step 7
 comparisons use Dsec and Dsim only. Keep metadata and provenance in
-`data/metadata/`; raw FASTQ and generated intermediate files are excluded from
-Git.
+`data/metadata/`; raw FASTQ, reference indexes, and large alignment
+intermediates are excluded from Git. Curated QC reports, count summaries,
+differential-expression tables, and figures under `results/` are tracked.
 
 ### `code/`
 
 Analysis stages and packages are documented in
-[code/README.md](code/README.md). The Step 6 and 7 scripts are prepared, using
-both NOISeq and DESeq2 for the selected project comparisons. They have not yet
-been run on the full count tables.
+[code/README.md](code/README.md). The workflow uses both NOISeq and DESeq2 for
+the selected project comparisons, followed by interpretation and heatmap
+scripts for Step 8.
 
 ### `results/`
 
-The project will reproduce the paper's antennal gene-expression comparisons
-as far as the assignment data allow, then compare them with the updated
-analysis. The paper reports 231 differing genes and enrichment of
-chemosensory genes; these are benchmarks, not expected or guaranteed results.
-See [results/README.md](results/README.md) for the planned result sections.
+See the [final project report](FINAL_README.md) for the completed workflow,
+the confirmed results available from the server run, and a careful comparison
+with Shiao et al. (2015). The paper's values are benchmarks, not expected or
+guaranteed outcomes for our different contrasts.
 
 ## References
 

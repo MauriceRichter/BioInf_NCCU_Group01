@@ -17,13 +17,14 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 
 | Step | Status |
 |---|---|
-| 1 Download FASTQ | Mostly done on AUP (count to be confirmed); small test data on the Mac in `data/test/raw/` (first 100,000 read pairs per run) |
-| 2 Quality control | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) runs FastQC during download; MultiQC summary not done yet |
-| 3 Reference genome | Downloaded on the Mac to `data/reference/<species>/` (FASTA + GFF), sources recorded in `SOURCES.tsv`; GFF → GTF conversion and index building not done; not yet downloaded on AUP |
-| 4–5 | Script and small-data tests are in place; full AMD-server run is in progress |
-| 6–7 | Scripts prepared; require the finished count tables and ortholog CSV |
-| 8 | Not started |
-| Environment | `pixi.toml` / `pixi.lock` created; all tools run on the Mac; not yet tried on AUP |
+| 1 Download FASTQ | Completed on the AUP server for the selected 20-run sample sheet; raw reads remain server-side |
+| 2 Quality control | FastQC and MultiQC reports are available under `results/qc/` |
+| 3 Reference genome | FlyBase references were prepared for alignment and counting; large indexes/intermediates remain server-side |
+| 4–5 | Alignment and featureCounts completed; per-species run outputs remain in the server data area |
+| 6 | Completed: 10,022 complete Dsec/Dsim orthologs; 13 incomplete rows excluded; Dmel was not supplied to the reported merge |
+| 7 | Completed: four NOISeq and two DESeq2 result tables are tracked under `results/differential/` |
+| 8 | Summary tables and plots are tracked under `results/`; family heatmaps need regeneration after the stricter symbol-matching fix |
+| Environment | The full pipeline was run on the AUP server with Pixi; see the tracked session information files |
 
 ## 2. Overall pipeline: inputs, outputs, and storage location for each step
 
@@ -37,7 +38,7 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
 | 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) | Python |
 | 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`s7_differential_expression.R`](../code/s7_differential_expression.R) | NOISeq + DESeq2 |
-| 8 | Interpretation | DEGs + chemosensory gene list + paper's 231 genes | Enrichment tests, comparison tables; figures in `results/figures/` | Fisher's test, plotting | R or Python |
+| 8 | Interpretation | Step 7 results + optional chemosensory ortholog list and paper gene list | Summary/enrichment tables in `results/step8/`; figures in `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R), [`s8_heatmaps.R`](../code/s8_heatmaps.R) | R |
 
 Steps 3–5 are done once per species: each species' reads are aligned only to **its own** genome.
 
@@ -61,7 +62,8 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 - [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) — Steps 4–5.
 - [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) — Step 6.
 - [`s7_differential_expression.R`](../code/s7_differential_expression.R) — Step 7.
-- Step 8 (enrichment and plots) is not implemented yet.
+- [`s8_interpret_results.R`](../code/s8_interpret_results.R) — Step 8.
+- [`s8_heatmaps.R`](../code/s8_heatmaps.R) — Step 8 family-ranked and variable-ortholog heatmaps.
 
 - **Each step reads only the files written by the previous step**: Python and R communicate through TSV tables and do not call each other directly.
 - **Run every command inside the pixi environment** (`pixi run ...`) so the Mac and AUP use the same tool versions.
@@ -109,6 +111,25 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 - The merged matrix columns are run accessions, not metadata. Step 7 joins the
   sample sheet on `run_accession` to retrieve species, population, sex, and
   `library_id`.
+
+### Step 8: Interpretation and visualization
+
+- [`s8_interpret_results.R`](../code/s8_interpret_results.R) summarizes the
+  Step 7 result tables, plots NOISeq M-D panels and DESeq2 volcano plots, and
+  creates Venn-style male/female overlap panels for the project's NOISeq
+  contrasts. These are analogous original plots, not copies of paper artwork.
+- The paper reported 147 upregulated and 84 downregulated genes (231 total)
+  intersecting four species-by-sex comparisons. Our project uses two different
+  contrasts, including a Dsec population comparison, so its counts are not a
+  direct reproduction of that 231-gene set.
+- Chemosensory enrichment runs only when supplied a curated TSV mapping
+  `ortholog_id` to `family` (`Obp`, `Or`, `Ir`, or `Gr`). It uses all tested
+  Step 6 orthologs as background, one-sided Fisher exact tests, and BH
+  adjustment. If the optional list is absent, the script reports that
+  enrichment was skipped rather than inferring gene-family membership.
+- A paper-gene TSV with `ortholog_id` can optionally be passed to calculate
+  ID overlap with the supplementary gene set. Without that list, the script
+  reports the published 231-gene benchmark and its scope caveat only.
 
 ## 4. Experimental design and NOISeq vs DESeq2
 

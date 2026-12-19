@@ -259,7 +259,99 @@ see the [output notes](../results/differential/README.md).
 
 ## Step 8: Interpretation
 
-Enrichment and plotting remain planned work.
+[`s8_interpret_results.R`](./s8_interpret_results.R) summarizes the Step 7
+outputs, creates presentation-ready PDF and PNG figures, compares male/female
+NOISeq gene-set overlaps in Venn-style panels, and makes NOISeq M-D and DESeq2
+volcano plots. Its plot types are original, analogous visualizations; they do
+not copy the paper's figure artwork. The paper's Figure 1 uses four
+species-by-sex contrasts, while this project currently tests Dsec Japan vs
+Dsim Japan and Dsec Taiwan vs Dsec Japan, so the plotted sets are not directly
+equivalent to the paper's 231-gene intersection ([Shiao et al., 2015,
+Fig. 1](https://doi.org/10.1093/gbe/evv183)).
+
+Run from the repository root after Step 7:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R
+```
+
+By default, summary tables and a report go to `results/step8/`; figures go to
+`results/figures/` in both PDF and PNG formats. The report always records the
+published paper benchmark (147 up + 84 down = 231) and clearly states the
+scope limitation. To test gene-ID overlap with the paper's set, provide a TSV
+with an `ortholog_id` column from its supplementary gene list:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R \
+  --paper-genes data/reference/paper_table_S11_orthologs.tsv
+```
+
+Chemosensory enrichment requires a curated crosswalk from the four families
+to the ortholog IDs used in Step 6. Provide a TSV with `ortholog_id` and
+`family` columns (`Obp`, `Or`, `Ir`, or `Gr`); the script deliberately does
+not guess IDs from names. When this file is supplied, Step 8 runs one-sided
+Fisher exact tests against all tested Step 6 orthologs and BH-adjusts across
+the reported method/comparison/family tests:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R \
+  --chemosensory-list data/reference/chemosensory_orthologs.tsv
+```
+
+If no chemosensory list is supplied, plotting and summary still run, and the
+report explicitly says enrichment was skipped. NOISeq uses probability
+`>= 0.95`; DESeq2 uses adjusted `p < 0.05` by default. These thresholds and
+the different analysis scopes are shown in the report and summary table;
+DESeq2's adjusted-p threshold is not equivalent to the paper's NOISeq
+probability threshold.
+
+### Paper-style expression heatmaps
+
+[`s8_heatmaps.R`](./s8_heatmaps.R) creates rank-based expression heatmaps for
+the Obp, Or, Ir, and Gr families, plus a separate heatmap of the most variable
+orthologs. It sums lanes belonging to the same `library_id`, calculates CPM,
+and ranks genes within each family for every library, following the paper's
+rank-heatmap idea. It writes PDF and PNG files to `results/figures/` and a
+sample/normalization report to `results/step8/`.
+
+Run it after Step 6:
+
+```sh
+pixi run Rscript code/s8_heatmaps.R
+```
+
+Family names are inferred only from standard symbol patterns: `Obp`, `Ir`,
+and `Gr` followed by a number and letter, or `Or` followed by a number and
+letter / `Orco`. This avoids treating unrelated symbols such as `orb` or
+`grass` as chemosensory genes. Other names are excluded from family panels.
+For nonstandard IDs or a verified mapping, provide a curated file with
+`ortholog_id` and `family` columns; `gene_name` is optional:
+
+```sh
+pixi run Rscript code/s8_heatmaps.R \
+  --annotations data/reference/chemosensory_orthologs.tsv
+```
+
+The existing Step 6 command used only Dsec and Dsim count files, so those
+heatmaps will omit Dmel. To include the paper's Dmel groups, rebuild the
+ortholog matrix with the Dmel count table as well, then rerun the heatmap
+script:
+
+```sh
+pixi run python code/s6_merge_orthologs.py \
+  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
+  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
+  --dmel-counts data/processed/pipeline/counts/dmel_counts.tsv \
+  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
+pixi run Rscript code/s8_heatmaps.R
+```
+
+These are analogous plots, not an exact reproduction: this project uses
+featureCounts-derived CPM and does not calculate the paper's pvclust AU/BP
+bootstrap support. The whole-transcriptome-style panel contains only the top
+variable orthologs in the one-to-one merged matrix. The currently committed
+family heatmaps predate the stricter symbol matching above; rerun the command
+to refresh the plots, manifest, and report before using the family panels.
 
 ## Analysis steps
 
@@ -269,7 +361,8 @@ Enrichment and plotting remain planned work.
    for Steps 3–5.
 3. Merge species-specific counts with [`s6_merge_orthologs.py`](./s6_merge_orthologs.py).
 4. Run differential expression with [`s7_differential_expression.R`](./s7_differential_expression.R).
-5. Compare the results with the paper and document methods and thresholds.
+5. Summarize, visualize, and optionally test chemosensory enrichment with
+   [`s8_interpret_results.R`](./s8_interpret_results.R).
 
 See [the analysis plan](../docs/analysis-plan.md) for comparison scope and
 decisions that must be resolved before implementing the analysis.

@@ -15,14 +15,7 @@
 !/results/counts/
 !/results/differential/
 !/results/figures/
-/results/qc/*
-!/results/qc/README.md
-/results/counts/*
-!/results/counts/README.md
-/results/differential/*
-!/results/differential/README.md
-/results/figures/*
-!/results/figures/README.md
+!/results/step8/
 
 # Local analysis environments and editor files
 .Rproj.user/

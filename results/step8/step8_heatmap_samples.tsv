@@ -1,0 +1,7 @@
+run_accession	geo_series	sample_id	species	strain	population	sex	library_id	lane	library_layout	fastq_1	fastq_2
+SRR1952772	GSE67587	GSM1650068	Dsec	Tuson	Taiwan	male	Dsec_TW_M	1	PAIRED	SRR1952772_1.fastq.gz	SRR1952772_2.fastq.gz
+SRR1952775	GSE67587	GSM1650071	Dsec	Tuson	Taiwan	female	Dsec_TW_F	1	PAIRED	SRR1952775_1.fastq.gz	SRR1952775_2.fastq.gz
+SRR1973486	GSE67861	GSM1657327	Dsec	k-s10	Japan	male	Dsec_JP_M	1	PAIRED	SRR1973486_1.fastq.gz	SRR1973486_2.fastq.gz
+SRR1973489	GSE67861	GSM1657330	Dsec	k-s10	Japan	female	Dsec_JP_F	1	PAIRED	SRR1973489_1.fastq.gz	SRR1973489_2.fastq.gz
+SRR1973492	GSE67862	GSM1657333	Dsim	k-s05	Japan	male	Dsim_JP_M	1	PAIRED	SRR1973492_1.fastq.gz	SRR1973492_2.fastq.gz
+SRR1973495	GSE67862	GSM1657336	Dsim	k-s05	Japan	female	Dsim_JP_F	1	PAIRED	SRR1973495_1.fastq.gz	SRR1973495_2.fastq.gz
