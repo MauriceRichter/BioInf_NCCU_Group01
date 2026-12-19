@@ -1,0 +1,18 @@
+Step 8 interpretation summary
+
+Step 6 ortholog universe: 10022 orthologs.
+NOISeq cutoff: probability >= 0.95 (sex-stratified exploratory calls).
+DESeq2 cutoff: adjusted p-value < 0.05.
+Step 7 results read from: results/differential/length_corrected.
+
+Paper benchmark: 147 upregulated + 84 downregulated = 231 genes.
+The paper's 231-gene set is an intersection across four species-by-sex
+contrasts (Dsec vs Dmel and Dsec vs Dsim), using FPKM and NOISeq.
+This project currently tests Dsec Japan vs Dsim Japan and Dsec Taiwan vs
+Dsec Japan using featureCounts counts. These totals are not a like-for-like
+replication; use a supplied paper gene list for direct ID overlap.
+
+No --paper-genes list supplied; only the published 231-gene benchmark is reported.
+
+Chemosensory enrichment was NOT run: provide --chemosensory-list with
+ortholog_id and family columns (family must be Obp, Or, Ir, or Gr).

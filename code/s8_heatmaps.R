@@ -9,6 +9,7 @@ parse_arguments <- function(args) {
     counts = "results/counts/ortholog_counts.tsv",
     sample_sheet = "data/metadata/sample_sheet_template.csv",
     annotations = NULL,
+    lengths = NULL,
     figures_dir = "results/figures",
     out_dir = "results/step8",
     top_variable = 500L
@@ -20,6 +21,7 @@ parse_arguments <- function(args) {
       "  --counts PATH          Step 6 ortholog count matrix\n",
       "  --sample-sheet PATH    Sample metadata CSV\n",
       "  --annotations PATH     Optional TSV/CSV: ortholog_id, family, gene_name\n",
+      "  --lengths PATH         Gene lengths per species from Step 6; uses TPM, not CPM\n",
       "  --figures-dir PATH     Figure output directory\n",
       "  --out-dir PATH         Heatmap report output directory\n",
       "  --top-variable NUMBER  Number of variable orthologs for transcriptome plot (default 500)\n\n",
@@ -34,6 +36,7 @@ parse_arguments <- function(args) {
     "--counts" = "counts",
     "--sample-sheet" = "sample_sheet",
     "--annotations" = "annotations",
+    "--lengths" = "lengths",
     "--figures-dir" = "figures_dir",
     "--out-dir" = "out_dir",
     "--top-variable" = "top_variable"
@@ -194,6 +197,23 @@ aggregate_libraries <- function(counts, samples) {
   list(counts = aggregated, metadata = library_metadata)
 }
 
+# Reads per kilobase, using the gene lengths of each library's own species.
+reads_per_kilobase <- function(counts, species, path) {
+  table <- read_table(path)
+  missing <- setdiff(c("ortholog_id", species), names(table))
+  if (length(missing) > 0L) {
+    abort(paste("Gene length table lacks columns:", paste(missing, collapse = ", ")))
+  }
+  if (!identical(trimws(as.character(table$ortholog_id)), rownames(counts))) {
+    abort("Gene length table and count matrix list different orthologs; rerun Step 6.")
+  }
+  lengths <- as.matrix(table[, unique(species), drop = FALSE])
+  if (!is.numeric(lengths) || any(!is.finite(lengths)) || any(lengths <= 0)) {
+    abort("Gene lengths must all be positive numbers.")
+  }
+  counts / (lengths[, species, drop = FALSE] / 1000)
+}
+
 read_annotations <- function(path, ids) {
   if (is.null(path)) {
     family_patterns <- c(
@@ -261,7 +281,8 @@ rank_by_sample <- function(matrix) {
   ranked
 }
 
-save_heatmap <- function(matrix, labels, title, path, palette, rank_plot = FALSE) {
+save_heatmap <- function(matrix, labels, title, path, palette, unit,
+                         rank_plot = FALSE) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   row_labels <- if (nrow(matrix) <= 100L) labels else rep("", nrow(matrix))
   row_cex <- max(0.3, min(0.75, 10 / sqrt(nrow(matrix))))
@@ -282,7 +303,7 @@ save_heatmap <- function(matrix, labels, title, path, palette, rank_plot = FALSE
     )
     graphics::mtext(
       if (rank_plot) "Color: low-to-high rank within gene family (yellow to red)" else
-        "Color: row-wise standardized log2(CPM + 1)",
+        paste0("Color: row-wise standardized log2(", unit, " + 1)"),
       side = 1,
       line = 7.2,
       cex = 0.72
@@ -304,12 +325,20 @@ main <- function() {
   samples <- read_sample_sheet(settings$sample_sheet, counts)
   aggregated <- aggregate_libraries(counts, samples)
 
-  library_totals <- colSums(aggregated$counts)
+  expression <- aggregated$counts
+  unit <- "CPM"
+  if (!is.null(settings$lengths)) {
+    expression <- reads_per_kilobase(
+      expression, aggregated$metadata$species, settings$lengths
+    )
+    unit <- "TPM"
+  }
+  library_totals <- colSums(expression)
   if (any(library_totals <= 0)) {
     abort("At least one aggregated library has zero total counts.")
   }
-  cpm <- sweep(aggregated$counts, 2L, library_totals, "/") * 1e6
-  log_cpm <- log2(cpm + 1)
+  per_million <- sweep(expression, 2L, library_totals, "/") * 1e6
+  log_expression <- log2(per_million + 1)
   annotations <- read_annotations(settings$annotations, rownames(counts))
 
   dir.create(settings$figures_dir, recursive = TRUE, showWarnings = FALSE)
@@ -320,7 +349,7 @@ main <- function() {
   z_palette <- grDevices::colorRampPalette(c("#2166AC", "#F7F7F7", "#B2182B"))(100)
   for (family in families) {
     family_annotations <- annotations[annotations$family == family, , drop = FALSE]
-    family_ids <- intersect(rownames(log_cpm), family_annotations$ortholog_id)
+    family_ids <- intersect(rownames(log_expression), family_annotations$ortholog_id)
     if (length(family_ids) < 2L) {
       message("Skipping ", family, " heatmap: fewer than two annotated orthologs.")
       next
@@ -328,7 +357,7 @@ main <- function() {
     family_names <- family_annotations$gene_name[
       match(family_ids, family_annotations$ortholog_id)
     ]
-    family_matrix <- log_cpm[family_ids, , drop = FALSE]
+    family_matrix <- log_expression[family_ids, , drop = FALSE]
     rownames(family_matrix) <- make.unique(family_names)
     rank_matrix <- rank_by_sample(family_matrix)
     save_heatmap(
@@ -337,6 +366,7 @@ main <- function() {
       paste0(family, " expression ranks across available libraries"),
       file.path(settings$figures_dir, paste0("step8_heatmap_", family, "_rank")),
       rank_palette,
+      unit,
       rank_plot = TRUE
     )
     manifest[[length(manifest) + 1L]] <- data.frame(
@@ -344,17 +374,19 @@ main <- function() {
       family = family,
       orthologs = length(family_ids),
       libraries = ncol(family_matrix),
-      normalization = "sum technical lanes; CPM; rank within family per library",
+      normalization = paste0(
+        "sum technical lanes; ", unit, "; rank within family per library"
+      ),
       stringsAsFactors = FALSE
     )
   }
 
-  row_variance <- apply(log_cpm, 1L, stats::var)
+  row_variance <- apply(log_expression, 1L, stats::var)
   row_variance[!is.finite(row_variance)] <- 0
   selected <- names(sort(row_variance, decreasing = TRUE))[
     seq_len(min(settings$top_variable, length(row_variance)))
   ]
-  variable_matrix <- log_cpm[selected, , drop = FALSE]
+  variable_matrix <- log_expression[selected, , drop = FALSE]
   row_sd <- apply(variable_matrix, 1L, stats::sd)
   variable_matrix <- variable_matrix[row_sd > 0, , drop = FALSE]
   if (nrow(variable_matrix) == 0L) {
@@ -368,7 +400,8 @@ main <- function() {
     rownames(z_matrix),
     paste0("Top variable orthologs (n=", nrow(z_matrix), ")"),
     file.path(settings$figures_dir, "step8_heatmap_top_variable_orthologs"),
-    z_palette
+    z_palette,
+    unit
   )
 
   write.table(
@@ -398,7 +431,10 @@ main <- function() {
         paste(sort(unique(aggregated$metadata$species)), collapse = ", "),
         "."
       ),
-      "Family panels (Obp, Or, Ir, Gr) use CPM-normalized counts ranked within",
+      paste0(
+        "Family panels (Obp, Or, Ir, Gr) use ", unit,
+        "-normalized counts ranked within"
+      ),
       "each family separately for every library, analogous to the paper's",
       "within-family ranked-expression heatmaps.",
       "The transcriptome panel displays only the most variable orthologs from",

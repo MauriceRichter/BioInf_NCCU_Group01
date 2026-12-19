@@ -15,10 +15,10 @@ interpreting results. No DESeq2 significance cutoff is applied by the script.
 
 `step7_sessionInfo.txt` records the R and package versions used for the run.
 
-## Length-corrected NOISeq results
+## Length-corrected results
 
-`length_corrected/` holds NOISeq results computed from reads per kilobase
-(Step 7 with `--lengths`). Genes with probability >= 0.95:
+`length_corrected/` holds the results of Step 7 with `--lengths`. NOISeq genes
+with probability >= 0.95:
 
 | Comparison | Sex | Raw counts | Length-corrected |
 | --- | --- | ---: | ---: |
@@ -32,3 +32,12 @@ and log2 length ratio falls from 0.28 to 0.01 (female) and from 0.29 to 0.04
 (male). Taiwan and Japan share one annotation, so length cannot bias their fold
 changes; those lists change only because NOISeq also uses the absolute
 expression difference, which is now per kilobase.
+
+For DESeq2 (Dsec vs Dsim), the same correlation falls from 0.31 to 0.03. Do not
+compare its gene totals before and after correction: with lengths, DESeq2's
+default dispersion fit fails and it switches to a local fit, which changes the
+totals far more than the length correction does. Of the 377 genes that NOISeq
+calls in both sexes with the same direction (Dsec Japan vs Dsim Japan), 376 are
+also significant in DESeq2 (adjusted p < 0.05) in that direction. Both methods
+use the same reads, so this is agreement between methods, not independent
+confirmation.

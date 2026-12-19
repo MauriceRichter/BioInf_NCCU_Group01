@@ -1,0 +1,5 @@
+plot	family	orthologs	libraries	normalization
+step8_heatmap_Obp_rank	Obp	46	6	sum technical lanes; TPM; rank within family per library
+step8_heatmap_Or_rank	Or	48	6	sum technical lanes; TPM; rank within family per library
+step8_heatmap_Ir_rank	Ir	34	6	sum technical lanes; TPM; rank within family per library
+step8_heatmap_Gr_rank	Gr	44	6	sum technical lanes; TPM; rank within family per library

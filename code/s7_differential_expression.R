@@ -21,8 +21,8 @@ parse_arguments <- function(args) {
       "  --sample-sheet PATH  Sample metadata CSV (default: ",
       settings$sample_sheet, ")\n",
       "  --lengths PATH       Gene lengths per species from Step 6. When given,\n",
-      "                       NOISeq uses reads per kilobase instead of raw counts;\n",
-      "                       DESeq2 is not length-corrected\n",
+      "                       NOISeq uses reads per kilobase instead of raw counts,\n",
+      "                       and DESeq2 keeps raw counts but adjusts for length\n",
       "  --out-dir PATH       Result directory (default: results/differential, or\n",
       "                       results/differential/length_corrected with --lengths)\n",
       "  --method METHOD      both, noiseq, or deseq2 (default: both)\n",
@@ -388,7 +388,7 @@ collapse_lanes <- function(counts, samples) {
   list(counts = aggregated_counts, metadata = library_metadata)
 }
 
-run_deseq2 <- function(counts, samples, out_dir) {
+run_deseq2 <- function(counts, samples, out_dir, lengths = NULL) {
   collapsed <- collapse_lanes(counts, samples)
   metadata <- collapsed$metadata
   metadata$species <- factor(metadata$species, levels = c("Dsec", "Dsim"))
@@ -416,6 +416,15 @@ run_deseq2 <- function(counts, samples, out_dir) {
     colData = metadata,
     design = ~ sex + population + species
   )
+  if (!is.null(lengths)) {
+    # DESeq2 needs integer counts, so lengths go in as a separate matrix that it
+    # combines with sequencing depth (the same slot tximport uses).
+    library_lengths <- lengths[, as.character(metadata$species), drop = FALSE]
+    dimnames(library_lengths) <- dimnames(collapsed$counts)
+    SummarizedExperiment::assay(
+      dds, "avgTxLength", withDimnames = FALSE
+    ) <- library_lengths
+  }
   dds <- DESeq2::DESeq(dds, quiet = TRUE)
 
   contrasts <- list(
@@ -492,14 +501,18 @@ main <- function() {
   counts <- counts[, samples$run_accession, drop = FALSE]
   dir.create(settings$out_dir, recursive = TRUE, showWarnings = FALSE)
 
+  lengths <- NULL
+  if (!is.null(settings$lengths)) {
+    lengths <- read_gene_lengths(settings$lengths, rownames(counts))
+    message("Correcting for gene lengths from ", settings$lengths)
+  } else {
+    message("Using raw counts (no gene-length correction)")
+  }
+
   if (settings$method %in% c("both", "noiseq")) {
     noiseq_input <- counts
-    if (is.null(settings$lengths)) {
-      message("NOISeq input: raw counts (no gene-length correction)")
-    } else {
-      lengths <- read_gene_lengths(settings$lengths, rownames(counts))
+    if (!is.null(lengths)) {
       noiseq_input <- reads_per_kilobase(counts, lengths, samples$species)
-      message("NOISeq input: reads per kilobase, lengths from ", settings$lengths)
     }
     comparisons <- list(
       list(
@@ -534,7 +547,7 @@ main <- function() {
   }
 
   if (settings$method %in% c("both", "deseq2")) {
-    run_deseq2(counts, samples, settings$out_dir)
+    run_deseq2(counts, samples, settings$out_dir, lengths)
   }
 
   writeLines(

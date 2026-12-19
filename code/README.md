@@ -250,17 +250,18 @@ pixi run Rscript code/s7_differential_expression.R
 
 This uses raw counts. About half of the orthologs have a different annotated
 length in Dsec and Dsim, and a longer gene collects more reads at the same
-expression level. To correct for this in NOISeq, pass the lengths from Step 6:
+expression level. To correct for this, pass the lengths from Step 6:
 
 ```sh
-pixi run Rscript code/s7_differential_expression.R --method noiseq \
+pixi run Rscript code/s7_differential_expression.R \
   --lengths results/counts/ortholog_counts_lengths.tsv
 ```
 
-Each sample is then divided by its own species' gene lengths (reads per
-kilobase) before NOISeq's upper-quartile normalization. Results go to
-`results/differential/length_corrected/`, so the raw-count results are kept.
-DESeq2 is not length-corrected.
+For NOISeq, each sample is divided by its own species' gene lengths (reads per
+kilobase) before upper-quartile normalization. DESeq2 needs integer counts, so
+it receives the lengths separately (`avgTxLength`) and combines them with
+sequencing depth. Results go to `results/differential/length_corrected/`, so
+the raw-count results are kept.
 
 The Pixi environment specifies the Bioconductor packages NOISeq and DESeq2.
 The sample sheet must contain the correct `library_id` values. Step 7 sums
@@ -360,6 +361,22 @@ pixi run python code/s6_merge_orthologs.py \
   --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
 pixi run Rscript code/s8_heatmaps.R
 ```
+
+For length-corrected figures, use the corrected Step 7 results and pass the
+gene lengths to the heatmaps, which then rank genes by TPM instead of CPM:
+
+```sh
+pixi run Rscript code/s8_interpret_results.R \
+  --differential-dir results/differential/length_corrected \
+  --out-dir results/step8/length_corrected \
+  --figures-dir results/figures/length_corrected
+pixi run Rscript code/s8_heatmaps.R \
+  --lengths results/counts/ortholog_counts_lengths.tsv \
+  --out-dir results/step8/length_corrected \
+  --figures-dir results/figures/length_corrected
+```
+
+DESeq2 panels are left out when the Step 7 directory has no DESeq2 results.
 
 These are analogous plots, not an exact reproduction: this project uses
 featureCounts-derived CPM and does not calculate the paper's pvclust AU/BP

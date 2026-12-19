@@ -590,6 +590,14 @@ main <- function() {
     ),
     stringsAsFactors = FALSE
   )
+  # Step 7 can be run with NOISeq only (for example with --lengths).
+  has_deseq2 <- any(file.exists(
+    file.path(settings$differential_dir, specs$filename[specs$method == "DESeq2"])
+  ))
+  if (!has_deseq2) {
+    message("No DESeq2 results in ", settings$differential_dir, "; using NOISeq only.")
+    specs <- specs[specs$method == "NOISeq", , drop = FALSE]
+  }
   entries <- lapply(seq_len(nrow(specs)), function(index) {
     read_result_entry(specs[index, ], settings$differential_dir, universe)
   })
@@ -611,11 +619,13 @@ main <- function() {
     file.path(settings$figures_dir, "step8_noi_sex_overlap")
   )
   plot_noi_md(entries, settings, file.path(settings$figures_dir, "step8_noi_md"))
-  plot_deseq2_volcano(
-    entries,
-    settings,
-    file.path(settings$figures_dir, "step8_deseq2_volcano")
-  )
+  if (has_deseq2) {
+    plot_deseq2_volcano(
+      entries,
+      settings,
+      file.path(settings$figures_dir, "step8_deseq2_volcano")
+    )
+  }
 
   paper_benchmark <- data.frame(
     source = "Shiao et al. 2015, Fig. 1 / Table S11",
@@ -634,7 +644,12 @@ main <- function() {
     paste0("Step 6 ortholog universe: ", length(universe), " orthologs."),
     paste0("NOISeq cutoff: probability >= ", settings$prob_cutoff,
            " (sex-stratified exploratory calls)."),
-    paste0("DESeq2 cutoff: adjusted p-value < ", settings$padj_cutoff, "."),
+    if (has_deseq2) {
+      paste0("DESeq2 cutoff: adjusted p-value < ", settings$padj_cutoff, ".")
+    } else {
+      "DESeq2: no results in the Step 7 directory, so not included."
+    },
+    paste0("Step 7 results read from: ", settings$differential_dir, "."),
     "",
     "Paper benchmark: 147 upregulated + 84 downregulated = 231 genes.",
     "The paper's 231-gene set is an intersection across four species-by-sex",
