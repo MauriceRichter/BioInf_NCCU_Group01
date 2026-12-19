@@ -247,6 +247,34 @@ def load_count_table(
     return counts
 
 
+def load_gene_lengths(path: Path) -> dict[str, int] | None:
+    """Return gene lengths in bp, or None if the table has no length column."""
+    header, rows = read_table_rows(path, "\t")
+    normalized_header = [field.strip().casefold() for field in header]
+    if tuple(normalized_header[:6]) == FEATURECOUNTS_ANNOTATION_COLUMNS:
+        length_index = 5
+    elif len(normalized_header) >= 2 and normalized_header[1] in {
+        "length",
+        "gene_length",
+    }:
+        length_index = 1
+    else:
+        return None
+
+    lengths: dict[str, int] = {}
+    for row in rows:
+        if row[0].lstrip().startswith("#"):
+            continue
+        gene_id = row[0].strip()
+        value = row[length_index].strip()
+        if not value.isdecimal() or int(value) == 0:
+            raise MergeError(
+                f"{path}: length of {gene_id} is not a positive integer: {value!r}."
+            )
+        lengths[gene_id] = int(value)
+    return lengths
+
+
 def read_orthologs(path: Path) -> list[Ortholog]:
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
@@ -320,6 +348,10 @@ def write_tsv(path: Path, header: list[str], rows: list[list[str]]) -> None:
         raise MergeError(f"Cannot write output {path}: {exc}") from exc
 
 
+def lengths_path_for(output: Path) -> Path:
+    return output.with_name(f"{output.stem}_lengths.tsv")
+
+
 def merge_ortholog_counts(
     count_tables: dict[str, Path],
     ortholog_table: Path,
@@ -354,10 +386,15 @@ def merge_ortholog_counts(
         for species in SPECIES
         if species in count_tables
     }
+    lengths_by_species = {
+        species: load_gene_lengths(count_tables[species])
+        for species in counts_by_species
+    }
     orthologs = read_orthologs(ortholog_table)
 
     output_samples = [sample for sample in samples if sample.species in count_tables]
     output_rows: list[list[str]] = []
+    kept_orthologs: list[Ortholog] = []
     excluded_rows: list[list[str]] = []
     for ortholog in orthologs:
         missing: list[str] = []
@@ -381,6 +418,7 @@ def merge_ortholog_counts(
             gene_id = ortholog.gene_ids[sample.species]
             row.append(str(counts_by_species[sample.species][gene_id][sample.run_accession]))
         output_rows.append(row)
+        kept_orthologs.append(ortholog)
 
     write_tsv(
         output,
@@ -389,6 +427,28 @@ def merge_ortholog_counts(
     )
     excluded_path = output.with_name(f"{output.stem}_excluded.tsv")
     write_tsv(excluded_path, ["ortholog_id", "reason"], excluded_rows)
+
+    # The same ortholog can have a different annotated length in each species,
+    # so Step 7 needs one length per species to compare species fairly.
+    lengths_path = lengths_path_for(output)
+    if all(lengths is not None for lengths in lengths_by_species.values()):
+        write_tsv(
+            lengths_path,
+            ["ortholog_id", *lengths_by_species],
+            [
+                [
+                    ortholog.ortholog_id,
+                    *(
+                        str(lengths[ortholog.gene_ids[species]])
+                        for species, lengths in lengths_by_species.items()
+                    ),
+                ]
+                for ortholog in kept_orthologs
+            ],
+        )
+    else:
+        # Do not leave lengths from an earlier run beside the new counts.
+        lengths_path.unlink(missing_ok=True)
     return len(output_rows), len(excluded_rows), excluded_path
 
 
@@ -428,6 +488,11 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Wrote {merged_count} complete orthologs to {args.output}.")
     print(f"Excluded {excluded_count} incomplete orthologs; see {excluded_path}.")
+    lengths_path = lengths_path_for(args.output)
+    if lengths_path.exists():
+        print(f"Wrote gene lengths per species to {lengths_path}.")
+    else:
+        print("No gene lengths written: a count table has no length column.")
     return 0
 
 

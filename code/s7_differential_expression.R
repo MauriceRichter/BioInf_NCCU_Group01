@@ -8,7 +8,8 @@ parse_arguments <- function(args) {
   settings <- list(
     counts = "results/counts/ortholog_counts.tsv",
     sample_sheet = "data/metadata/sample_sheet_template.csv",
-    out_dir = "results/differential",
+    lengths = NULL,
+    out_dir = NULL,
     method = "both"
   )
   if ("--help" %in% args || "-h" %in% args) {
@@ -19,15 +20,18 @@ parse_arguments <- function(args) {
       settings$counts, ")\n",
       "  --sample-sheet PATH  Sample metadata CSV (default: ",
       settings$sample_sheet, ")\n",
-      "  --out-dir PATH       Result directory (default: ",
-      settings$out_dir, ")\n",
+      "  --lengths PATH       Gene lengths per species from Step 6. When given,\n",
+      "                       NOISeq uses reads per kilobase instead of raw counts;\n",
+      "                       DESeq2 is not length-corrected\n",
+      "  --out-dir PATH       Result directory (default: results/differential, or\n",
+      "                       results/differential/length_corrected with --lengths)\n",
       "  --method METHOD      both, noiseq, or deseq2 (default: both)\n",
       sep = ""
     )
     return(NULL)
   }
 
-  option_names <- c("--counts", "--sample-sheet", "--out-dir", "--method")
+  option_names <- c("--counts", "--sample-sheet", "--lengths", "--out-dir", "--method")
   index <- 1L
   while (index <= length(args)) {
     option <- args[[index]]
@@ -42,6 +46,7 @@ parse_arguments <- function(args) {
       option,
       "--counts" = "counts",
       "--sample-sheet" = "sample_sheet",
+      "--lengths" = "lengths",
       "--out-dir" = "out_dir",
       "--method" = "method"
     )
@@ -52,6 +57,13 @@ parse_arguments <- function(args) {
   settings$method <- tolower(settings$method)
   if (!settings$method %in% c("both", "noiseq", "deseq2")) {
     abort("--method must be one of: both, noiseq, deseq2.")
+  }
+  if (is.null(settings$out_dir)) {
+    settings$out_dir <- if (is.null(settings$lengths)) {
+      "results/differential"
+    } else {
+      "results/differential/length_corrected"
+    }
   }
   settings
 }
@@ -166,6 +178,39 @@ read_ortholog_counts <- function(path) {
   count_matrix
 }
 
+read_gene_lengths <- function(path, ortholog_ids) {
+  if (!file.exists(path)) {
+    abort(paste("Gene length table does not exist:", path))
+  }
+  table <- read.delim(
+    path,
+    check.names = FALSE,
+    stringsAsFactors = FALSE,
+    quote = "",
+    comment.char = ""
+  )
+  missing <- setdiff(c("ortholog_id", "Dsec", "Dsim"), names(table))
+  if (length(missing) > 0L) {
+    abort(paste("Gene length table lacks columns:", paste(missing, collapse = ", ")))
+  }
+  if (!identical(trimws(as.character(table$ortholog_id)), ortholog_ids)) {
+    abort("Gene length table and count matrix list different orthologs; rerun Step 6.")
+  }
+  lengths <- as.matrix(table[, c("Dsec", "Dsim")])
+  if (!is.numeric(lengths) || any(!is.finite(lengths)) || any(lengths <= 0)) {
+    abort("Gene lengths must all be positive numbers.")
+  }
+  rownames(lengths) <- ortholog_ids
+  lengths
+}
+
+# Divide each sample by the gene lengths of its own species. NOISeq's built-in
+# length option takes one length per gene, so it cannot correct an ortholog
+# whose annotated length differs between species.
+reads_per_kilobase <- function(counts, lengths, species) {
+  counts / (lengths[, species, drop = FALSE] / 1000)
+}
+
 validate_matrix_samples <- function(counts, samples) {
   missing_columns <- setdiff(samples$run_accession, colnames(counts))
   unknown_columns <- setdiff(colnames(counts), samples$run_accession)
@@ -252,7 +297,7 @@ write_result_table <- function(result, path) {
 }
 
 run_noiseq_contrast <- function(
-  counts,
+  expression,
   samples,
   test_group,
   reference_group,
@@ -277,7 +322,7 @@ run_noiseq_contrast <- function(
     row.names = sample_ids
   )
   noi_data <- NOISeq::readData(
-    data = counts[, sample_ids, drop = FALSE],
+    data = expression[, sample_ids, drop = FALSE],
     factors = factors
   )
   noi_result <- NOISeq::noiseq(
@@ -448,6 +493,14 @@ main <- function() {
   dir.create(settings$out_dir, recursive = TRUE, showWarnings = FALSE)
 
   if (settings$method %in% c("both", "noiseq")) {
+    noiseq_input <- counts
+    if (is.null(settings$lengths)) {
+      message("NOISeq input: raw counts (no gene-length correction)")
+    } else {
+      lengths <- read_gene_lengths(settings$lengths, rownames(counts))
+      noiseq_input <- reads_per_kilobase(counts, lengths, samples$species)
+      message("NOISeq input: reads per kilobase, lengths from ", settings$lengths)
+    }
     comparisons <- list(
       list(
         name = "dsec_japan_vs_dsim_japan",
@@ -463,7 +516,7 @@ main <- function() {
     for (comparison in comparisons) {
       for (sex in c("female", "male")) {
         result <- run_noiseq_contrast(
-          counts,
+          noiseq_input,
           samples,
           comparison$test,
           comparison$reference,

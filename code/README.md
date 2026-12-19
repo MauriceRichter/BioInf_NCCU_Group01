@@ -233,7 +233,8 @@ actual path with `--orthologs`.
 
 The output is `results/counts/ortholog_counts.tsv`; excluded ortholog IDs and
 reasons go to `results/counts/ortholog_counts_excluded.tsv`. Missing gene IDs
-are excluded, not treated as zero counts.
+are excluded, not treated as zero counts. Gene lengths for each species go to
+`results/counts/ortholog_counts_lengths.tsv`.
 
 ## Step 7: Differential expression
 
@@ -246,6 +247,20 @@ Run from the project root after Step 6:
 ```sh
 pixi run Rscript code/s7_differential_expression.R
 ```
+
+This uses raw counts. About half of the orthologs have a different annotated
+length in Dsec and Dsim, and a longer gene collects more reads at the same
+expression level. To correct for this in NOISeq, pass the lengths from Step 6:
+
+```sh
+pixi run Rscript code/s7_differential_expression.R --method noiseq \
+  --lengths results/counts/ortholog_counts_lengths.tsv
+```
+
+Each sample is then divided by its own species' gene lengths (reads per
+kilobase) before NOISeq's upper-quartile normalization. Results go to
+`results/differential/length_corrected/`, so the raw-count results are kept.
+DESeq2 is not length-corrected.
 
 The Pixi environment specifies the Bioconductor packages NOISeq and DESeq2.
 The sample sheet must contain the correct `library_id` values. Step 7 sums
