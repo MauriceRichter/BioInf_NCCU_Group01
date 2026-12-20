@@ -25,7 +25,9 @@ parse_arguments <- function(args) {
       "                       and DESeq2 keeps raw counts but adjusts for length\n",
       "  --out-dir PATH       Result directory (default: results/differential, or\n",
       "                       results/differential/length_corrected with --lengths)\n",
-      "  --method METHOD      both, noiseq, or deseq2 (default: both)\n",
+      "  --method METHOD      both, noiseq, or deseq2 (default: both)\n\n",
+      "If the count matrix has Dmel columns, NOISeq also compares Dsec Taiwan with\n",
+      "Dmel Taiwan, using simulated Dmel lanes. DESeq2 never uses Dmel.\n",
       sep = ""
     )
     return(NULL)
@@ -196,7 +198,7 @@ read_gene_lengths <- function(path, ortholog_ids) {
   if (!identical(trimws(as.character(table$ortholog_id)), ortholog_ids)) {
     abort("Gene length table and count matrix list different orthologs; rerun Step 6.")
   }
-  lengths <- as.matrix(table[, c("Dsec", "Dsim")])
+  lengths <- as.matrix(table[, intersect(c("Dmel", "Dsec", "Dsim"), names(table))])
   if (!is.numeric(lengths) || any(!is.finite(lengths)) || any(lengths <= 0)) {
     abort("Gene lengths must all be positive numbers.")
   }
@@ -279,7 +281,11 @@ condition_label <- function(species, population) {
     ifelse(
       species == "Dsec" & population == "Taiwan",
       "Dsec_Taiwan",
-      ifelse(species == "Dsim" & population == "Japan", "Dsim_Japan", NA_character_)
+      ifelse(
+        species == "Dsim" & population == "Japan",
+        "Dsim_Japan",
+        ifelse(species == "Dmel" & population == "Taiwan", "Dmel_Taiwan", NA_character_)
+      )
     )
   )
 }
@@ -349,6 +355,45 @@ run_noiseq_contrast <- function(
   )
   result <- result[, c(leading, setdiff(names(result), leading)), drop = FALSE]
   result
+}
+
+# Dmel has one lane per sex, so NOISeq cannot measure its technical noise. Like
+# the paper (NOISeq-sim), draw artificial lanes from that lane. The depth (20% of
+# the lane, varying by 2 points) is NOISeq's default; three lanes match Dsec.
+simulate_lanes <- function(counts, sample, n_lanes = 3L, fraction = 0.2, spread = 0.02) {
+  lane <- counts[, sample$run_accession]
+  simulated <- vapply(seq_len(n_lanes), function(index) {
+    depth <- round(stats::runif(1L, fraction - spread, fraction + spread) * sum(lane))
+    stats::rmultinom(1L, size = depth, prob = lane)[, 1L]
+  }, integer(length(lane)))
+  dimnames(simulated) <- list(
+    rownames(counts), paste0(sample$run_accession, "_sim", seq_len(n_lanes))
+  )
+  simulated
+}
+
+run_noiseq_dmel <- function(counts, samples, lengths, sex) {
+  dmel <- samples[samples$species == "Dmel" & samples$sex == sex, , drop = FALSE]
+  dsec <- samples[
+    samples$species == "Dsec" & samples$population == "Taiwan" & samples$sex == sex,
+    ,
+    drop = FALSE
+  ]
+  if (nrow(dmel) != 1L) {
+    abort(paste("Expected exactly one Dmel lane for", sex, "but found", nrow(dmel)))
+  }
+  set.seed(1L)
+  simulated <- simulate_lanes(counts, dmel)
+  pair_samples <- rbind(dsec, dmel[rep(1L, ncol(simulated)), , drop = FALSE])
+  pair_samples$run_accession <- c(dsec$run_accession, colnames(simulated))
+  expression <- cbind(counts[, dsec$run_accession, drop = FALSE], simulated)
+  if (!is.null(lengths)) {
+    expression <- reads_per_kilobase(expression, lengths, pair_samples$species)
+  }
+  run_noiseq_contrast(
+    expression, pair_samples, "Dsec_Taiwan", "Dmel_Taiwan", sex,
+    "dsec_taiwan_vs_dmel_taiwan"
+  )
 }
 
 collapse_lanes <- function(counts, samples) {
@@ -491,6 +536,10 @@ main <- function() {
       paste(unknown_columns, collapse = ", ")
     ))
   }
+  all_counts <- counts
+  all_samples <- sample_sheet[
+    match(colnames(counts), sample_sheet$run_accession), , drop = FALSE
+  ]
   samples <- project_samples(sample_sheet)
   counts <- counts[
     ,
@@ -526,6 +575,21 @@ main <- function() {
         reference = "Dsec_Japan"
       )
     )
+    if ("Dmel" %in% all_samples$species) {
+      if (!is.null(lengths) && !"Dmel" %in% colnames(lengths)) {
+        abort("Count matrix has Dmel but the gene length table does not; rerun Step 6.")
+      }
+      for (sex in c("female", "male")) {
+        output_path <- file.path(
+          settings$out_dir,
+          paste0("NOISeq_dsec_taiwan_vs_dmel_taiwan_", sex, ".tsv")
+        )
+        write_result_table(
+          run_noiseq_dmel(all_counts, all_samples, lengths, sex), output_path
+        )
+        message("Wrote ", output_path)
+      }
+    }
     for (comparison in comparisons) {
       for (sex in c("female", "male")) {
         result <- run_noiseq_contrast(

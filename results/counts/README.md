@@ -7,3 +7,4 @@ counts available for Step 7. Step 6,
 gene ID or count-table match in `ortholog_counts_excluded.tsv`. Dmel is
 optional for the selected project scope. `ortholog_counts_lengths.tsv` lists
 each ortholog's annotated exon length (bp) in every merged species.
+The `ortholog_counts_with_dmel*` files are the same tables with Dmel included.
