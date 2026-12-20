@@ -92,6 +92,7 @@ Step 8 plots and their PDF versions are in [`results/figures/`](results/figures/
 
 - [Significant-call totals (PNG)](results/figures/step8_significant_counts.png)
 - [NOISeq sex overlap (PNG)](results/figures/step8_noi_sex_overlap.png)
+- [Four-way Venn diagram, same layout as the paper's Fig. 1 (PNG)](results/figures/step8_four_way_venn.png)
 - [Four-way overlap (PNG)](results/figures/step8_four_way_overlap.png)
 - [Four-way chemosensory enrichment (PNG)](results/figures/step8_four_way_enrichment.png)
 - [Chemosensory enrichment by comparison (PNG)](results/figures/step8_chemosensory_enrichment.png)

@@ -504,6 +504,86 @@ plot_four_way <- function(membership, path) {
   }, width = 14, height = 6.5)
 }
 
+# Same layout as Fig. 1 of the paper, with this project's numbers: a four-set Venn
+# diagram above the gene families of the genes significant in all four comparisons.
+plot_four_way_venn <- function(four_way, annotations, settings, path) {
+  sets <- c("Dmel_male", "Dsim_male", "Dmel_female", "Dsim_female")
+  set_labels <- c("Dsec/Dmel_M", "Dsec/Dsim_M", "Dsec/Dmel_F", "Dsec/Dsim_F")
+  set_colors <- c("#9DB4CC", "#3F6592", "#C9A79C", "#A04A3C")
+  label_x <- c(0.10, 0.28, 0.72, 0.90)
+  label_y <- c(0.85, 0.93, 0.93, 0.85)
+  ellipses <- data.frame(
+    x = c(0.35, 0.50, 0.50, 0.65), y = c(0.47, 0.57, 0.57, 0.47), angle = c(135, 135, 45, 45)
+  )
+  # Centre of each region; names give membership in the order of `sets`.
+  regions <- list(
+    "1000" = c(0.156, 0.576), "0100" = c(0.348, 0.788),
+    "0010" = c(0.652, 0.788), "0001" = c(0.844, 0.576),
+    "1100" = c(0.272, 0.692), "0110" = c(0.500, 0.716),
+    "0011" = c(0.728, 0.692), "1010" = c(0.296, 0.388),
+    "0101" = c(0.704, 0.388), "1001" = c(0.500, 0.252),
+    "1110" = c(0.360, 0.572), "0111" = c(0.640, 0.572),
+    "1011" = c(0.408, 0.332), "1101" = c(0.592, 0.332),
+    "1111" = c(0.500, 0.440)
+  )
+  families <- c(obp = "Obp", or = "Or", gr = "Gr", ir = "Ir")
+  composition <- lapply(c(up = "up", down = "down"), function(direction) {
+    ids <- four_way$genes$ortholog_id[four_way$genes$direction == direction]
+    family <- annotations$family[match(ids, annotations$ortholog_id)]
+    family[!family %in% names(families)] <- "others"
+    table(factor(family, levels = c(names(families), "others"), labels = c(families, "Others")))
+  })
+  bar_limit <- max(unlist(composition), 1) * 1.15
+
+  save_plot(path, function() {
+    old_par <- graphics::par(no.readonly = TRUE)
+    on.exit(graphics::par(old_par), add = TRUE)
+    graphics::layout(matrix(1:4, nrow = 2L), heights = c(3, 2))
+    for (direction in c("up", "down")) {
+      member <- four_way$membership[[direction]][, sets]
+      pattern <- apply(member, 1L, function(row) paste(as.integer(row), collapse = ""))
+      graphics::par(mar = c(0, 1, 3, 1))
+      graphics::plot.new()
+      graphics::plot.window(xlim = c(0, 1), ylim = c(0.15, 0.97), asp = 1)
+      graphics::title(main = bquote(
+        bold(.(if (direction == "up") "A" else "B")) ~ "  Genes" ~
+          .(paste0(direction, "-regulated in")) ~ italic("D. sechellia") ~
+          "(" * prob >= .(settings$prob_cutoff) * ")"
+      ), cex.main = 1.3)
+      theta <- seq(0, 2 * pi, length.out = 200L)
+      for (index in seq_len(nrow(ellipses))) {
+        angle <- ellipses$angle[[index]] * pi / 180
+        along <- 0.35 * cos(theta)
+        across <- 0.20 * sin(theta)
+        graphics::polygon(
+          ellipses$x[[index]] + along * cos(angle) - across * sin(angle),
+          ellipses$y[[index]] + along * sin(angle) + across * cos(angle),
+          col = grDevices::adjustcolor(set_colors[[index]], alpha.f = 0.45),
+          border = set_colors[[index]]
+        )
+      }
+      for (name in names(regions)) {
+        in_all <- name == "1111"
+        graphics::text(
+          regions[[name]][[1L]], regions[[name]][[2L]], sum(pattern == name),
+          cex = if (in_all) 1.7 else 1.1, font = if (in_all) 2 else 1
+        )
+      }
+      graphics::text(label_x, label_y, set_labels, cex = 1.05)
+
+      counts <- composition[[direction]]
+      graphics::par(mar = c(5, 3, 1, 3))
+      centers <- graphics::barplot(
+        counts, col = "#5B88B8", border = NA, axes = FALSE, space = 1.2,
+        ylim = c(0, bar_limit), font.axis = 3, cex.names = 1.1,
+        xlab = paste("Composition of the", sum(counts), "genes in all four"), cex.lab = 1.2
+      )
+      graphics::abline(h = 0, col = "grey60")
+      graphics::text(centers, counts, counts, pos = 3, cex = 1.1, xpd = TRUE)
+    }
+  }, width = 12, height = 8.5)
+}
+
 read_optional_gene_list <- function(path, description) {
   if (is.null(path)) {
     return(NULL)
@@ -914,6 +994,10 @@ main <- function() {
   }
 
   if (has_dmel && !is.null(annotations)) {
+    plot_four_way_venn(
+      four_way, annotations, settings,
+      file.path(settings$figures_dir, "step8_four_way_venn")
+    )
     four_way_enrichment <- run_four_way_enrichment(four_way, annotations)
     write_tsv(
       four_way_enrichment,

@@ -280,9 +280,11 @@ see the [output notes](../results/differential/README.md).
 outputs, creates presentation-ready PDF and PNG figures, compares male/female
 NOISeq gene-set overlaps in Venn-style panels, and makes NOISeq M-D and DESeq2
 volcano plots. Its plot types are original, analogous visualizations; they do
-not copy the paper's figure artwork. `step8_four_way_overlap` uses the same four
-species-by-sex contrasts as the paper's Figure 1 ([Shiao et al., 2015,
-Fig. 1](https://doi.org/10.1093/gbe/evv183)).
+not copy the paper's figure artwork. `step8_four_way_venn` and
+`step8_four_way_overlap` use the same four species-by-sex contrasts as the
+paper's Figure 1 ([Shiao et al., 2015,
+Fig. 1](https://doi.org/10.1093/gbe/evv183)). The first follows the paper's
+layout for side-by-side comparison; the second shows the same counts as bars.
 
 Run from the repository root after Step 7:
 
@@ -332,7 +334,9 @@ are run whenever the Step 6 matrix has Dmel columns.
 
 Dmel has one lane per sex, so Step 7 draws three artificial lanes from it with a
 fixed random seed, as the paper did with NOISeq-sim. Step 8 then writes
-`step8_four_way_genes.tsv` and the figure `step8_four_way_overlap`.
+`step8_four_way_genes.tsv` and the figures `step8_four_way_overlap` and
+`step8_four_way_venn`. The Venn figure also needs the chemosensory gene list. As
+in the paper, its "Others" bar includes CheA/B genes.
 
 ### Paper-style expression heatmaps
 
