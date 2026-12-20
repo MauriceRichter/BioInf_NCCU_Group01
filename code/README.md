@@ -239,8 +239,9 @@ are excluded, not treated as zero counts. Gene lengths for each species go to
 ## Step 7: Differential expression
 
 [`s7_differential_expression.R`](./s7_differential_expression.R) runs NOISeq
-and DESeq2 for Dsec Japan vs Dsim Japan and Dsec Taiwan vs Dsec Japan. Dmel
-columns, if present in the merged matrix, are ignored for these comparisons.
+and DESeq2 for Dsec Japan vs Dsim Japan and Dsec Taiwan vs Dsec Japan. If the
+merged matrix has Dmel columns, NOISeq also compares Dsec Taiwan vs Dmel Taiwan
+(see [Adding Dmel](#adding-dmel-steps-68)); DESeq2 ignores Dmel.
 
 Run from the project root after Step 6:
 
@@ -302,17 +303,22 @@ pixi run Rscript code/s8_interpret_results.R \
   --paper-genes data/reference/paper_table_S11_orthologs.tsv
 ```
 
-Chemosensory enrichment requires a curated crosswalk from the four families
-to the ortholog IDs used in Step 6. Provide a TSV with `ortholog_id` and
-`family` columns (`Obp`, `Or`, `Ir`, or `Gr`); the script deliberately does
-not guess IDs from names. When this file is supplied, Step 8 runs one-sided
-Fisher exact tests against all tested Step 6 orthologs and BH-adjusts across
-the reported method/comparison/family tests:
+Chemosensory enrichment asks whether smell and taste genes are over-represented
+among the significant genes. It needs a gene list,
+`data/metadata/chemosensory_orthologs.tsv` (202 genes in six families: Obp, Or,
+Gr, Ir, CheA/B, Csp), which [`make_chemosensory_list.py`](./make_chemosensory_list.py)
+builds from the ortholog table. The family sizes match the paper exactly.
 
 ```sh
+pixi run python code/make_chemosensory_list.py
 pixi run Rscript code/s8_interpret_results.R \
-  --chemosensory-list data/reference/chemosensory_orthologs.tsv
+  --chemosensory-list data/metadata/chemosensory_orthologs.tsv
 ```
+
+Step 8 runs one-sided Fisher exact tests against all tested orthologs, with BH
+adjustment. `step8_chemosensory_enrichment.tsv` covers each comparison. With Dmel
+results, `step8_four_way_enrichment.tsv` (and figure) covers the genes significant
+in all four comparisons; BH there is applied within each gene set.
 
 If no chemosensory list is supplied, plotting and summary still run, and the
 report explicitly says enrichment was skipped. NOISeq uses probability
@@ -320,6 +326,38 @@ report explicitly says enrichment was skipped. NOISeq uses probability
 the different analysis scopes are shown in the report and summary table;
 DESeq2's adjusted-p threshold is not equivalent to the paper's NOISeq
 probability threshold.
+
+### Adding Dmel (Steps 6–8)
+
+The paper's 231 genes are significant in four comparisons: Dsec vs Dmel (Taiwan
+samples) and Dsec vs Dsim (Japan samples), each in males and females. To run all
+four:
+
+```sh
+pixi run python code/s6_merge_orthologs.py \
+  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
+  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
+  --dmel-counts data/processed/pipeline/counts/dmel_counts.tsv \
+  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv \
+  --output results/counts/ortholog_counts_with_dmel.tsv
+pixi run Rscript code/s7_differential_expression.R \
+  --counts results/counts/ortholog_counts_with_dmel.tsv \
+  --lengths results/counts/ortholog_counts_with_dmel_lengths.tsv \
+  --out-dir results/differential/with_dmel
+pixi run Rscript code/s8_interpret_results.R \
+  --counts results/counts/ortholog_counts_with_dmel.tsv \
+  --differential-dir results/differential/with_dmel \
+  --chemosensory-list data/metadata/chemosensory_orthologs.tsv \
+  --out-dir results/step8/with_dmel --figures-dir results/figures/with_dmel
+pixi run Rscript code/s8_heatmaps.R \
+  --counts results/counts/ortholog_counts_with_dmel.tsv \
+  --lengths results/counts/ortholog_counts_with_dmel_lengths.tsv \
+  --out-dir results/step8/with_dmel --figures-dir results/figures/with_dmel
+```
+
+Dmel has one lane per sex, so Step 7 draws three artificial lanes from it with a
+fixed random seed, as the paper did with NOISeq-sim. Step 8 then writes
+`step8_four_way_genes.tsv` and the figure `step8_four_way_overlap`.
 
 ### Paper-style expression heatmaps
 
@@ -345,7 +383,7 @@ For nonstandard IDs or a verified mapping, provide a curated file with
 
 ```sh
 pixi run Rscript code/s8_heatmaps.R \
-  --annotations data/reference/chemosensory_orthologs.tsv
+  --annotations data/metadata/chemosensory_orthologs.tsv
 ```
 
 The existing Step 6 command used only Dsec and Dsim count files, so those

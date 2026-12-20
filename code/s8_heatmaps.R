@@ -258,9 +258,11 @@ read_annotations <- function(path, ids) {
         anyDuplicated(annotations$ortholog_id)) {
       abort("Annotation ortholog_id values must be non-empty and unique.")
     }
-    if (any(!annotations$family %in% c("Obp", "Or", "Ir", "Gr"))) {
-      abort("Annotation family values must be Obp, Or, Ir, or Gr.")
+    if (any(!annotations$family %in% c("Obp", "Or", "Ir", "Gr", "Cheab", "Csp"))) {
+      abort("Annotation family values must be Obp, Or, Ir, Gr, CheAB or Csp.")
     }
+    # Heatmaps are drawn for the four large families only.
+    annotations <- annotations[!annotations$family %in% c("Cheab", "Csp"), , drop = FALSE]
     annotations <- annotations[annotations$ortholog_id %in% ids, , drop = FALSE]
   }
   if (nrow(annotations) == 0L) {
@@ -287,6 +289,7 @@ save_heatmap <- function(matrix, labels, title, path, palette, unit,
   row_labels <- if (nrow(matrix) <= 100L) labels else rep("", nrow(matrix))
   row_cex <- max(0.3, min(0.75, 10 / sqrt(nrow(matrix))))
   draw <- function() {
+    graphics::par(oma = c(2, 0, 2.5, 0))
     stats::heatmap(
       matrix,
       Rowv = if (nrow(matrix) > 1L) TRUE else NA,
@@ -298,16 +301,16 @@ save_heatmap <- function(matrix, labels, title, path, palette, unit,
       cexRow = row_cex,
       cexCol = 0.75,
       margins = c(9, if (nrow(matrix) <= 100L) 9 else 4),
-      main = title,
       xlab = "Aggregated library (technical lanes summed)"
     )
     graphics::mtext(
       if (rank_plot) "Color: low-to-high rank within gene family (yellow to red)" else
         paste0("Color: row-wise standardized log2(", unit, " + 1)"),
       side = 1,
-      line = 7.2,
-      cex = 0.72
+      outer = TRUE,
+      cex = 0.9
     )
+    graphics::mtext(title, side = 3, line = 0.5, outer = TRUE, cex = 1.4, font = 2)
   }
   grDevices::pdf(paste0(path, ".pdf"), width = 12, height = 10, useDingbats = FALSE)
   tryCatch(draw(), finally = grDevices::dev.off())

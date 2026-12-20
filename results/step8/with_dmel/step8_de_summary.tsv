@@ -1,0 +1,9 @@
+method	comparison	sex	n_tested	significant	up_in_test_group	down_in_test_group	threshold
+NOISeq	dsec_taiwan_vs_dmel_taiwan	female	9637	921	485	436	prob >= 0.95
+NOISeq	dsec_taiwan_vs_dmel_taiwan	male	9639	903	492	411	prob >= 0.95
+NOISeq	dsec_japan_vs_dsim_japan	female	9865	415	206	209	prob >= 0.95
+NOISeq	dsec_japan_vs_dsim_japan	male	9925	1189	386	803	prob >= 0.95
+NOISeq	dsec_taiwan_vs_dsec_japan	female	9767	115	10	105	prob >= 0.95
+NOISeq	dsec_taiwan_vs_dsec_japan	male	9865	127	10	117	prob >= 0.95
+DESeq2	dsec_japan_vs_dsim_japan	combined	9983	4627	2304	2323	padj < 0.05
+DESeq2	dsec_taiwan_vs_dsec_japan	combined	9983	1982	795	1187	padj < 0.05

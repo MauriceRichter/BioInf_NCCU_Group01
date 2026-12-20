@@ -23,7 +23,8 @@ parse_arguments <- function(args) {
       "  --counts PATH            Step 6 ortholog count matrix\n",
       "  --out-dir PATH           Step 8 tables and report directory\n",
       "  --figures-dir PATH       Figure output directory\n",
-      "  --chemosensory-list PATH TSV with ortholog_id and family (Obp/Or/Ir/Gr)\n",
+      "  --chemosensory-list PATH TSV with ortholog_id and family\n",
+      "                           (Obp/Or/Gr/Ir/CheAB/Csp)\n",
       "  --paper-genes PATH       Optional TSV with ortholog_id from paper Table S11\n",
       "  --padj-cutoff NUMBER     DESeq2 adjusted-p threshold (default 0.05)\n",
       "  --prob-cutoff NUMBER     NOISeq probability threshold (default 0.95)\n",
@@ -263,8 +264,9 @@ plot_significant_counts <- function(summary_table, path) {
 
 plot_noi_md <- function(entries, settings, path) {
   noi_entries <- Filter(function(entry) entry$method == "NOISeq", entries)
+  n_rows <- length(noi_entries) / 2
   save_plot(path, function() {
-    old_par <- graphics::par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+    old_par <- graphics::par(mfrow = c(n_rows, 2), mar = c(4, 4, 3, 1))
     on.exit(graphics::par(old_par), add = TRUE)
     for (entry in noi_entries) {
       table <- entry$table
@@ -287,7 +289,7 @@ plot_noi_md <- function(entries, settings, path) {
       )
       graphics::abline(v = 0, col = "grey70", lty = 2)
     }
-  }, width = 12, height = 9)
+  }, width = 12, height = 4.5 * n_rows)
 }
 
 plot_deseq2_volcano <- function(entries, settings, path) {
@@ -378,8 +380,9 @@ build_noi_overlap <- function(entries, settings) {
 }
 
 plot_noi_venn_analogues <- function(overlap, path) {
+  n_rows <- nrow(overlap) / 2
   save_plot(path, function() {
-    old_par <- graphics::par(mfrow = c(2, 2), mar = c(1, 1, 3, 1))
+    old_par <- graphics::par(mfrow = c(n_rows, 2), mar = c(1, 1, 3, 1))
     on.exit(graphics::par(old_par), add = TRUE)
     for (index in seq_len(nrow(overlap))) {
       row <- overlap[index, ]
@@ -406,7 +409,94 @@ plot_noi_venn_analogues <- function(overlap, path) {
         cex.main = 0.9
       )
     }
-  }, width = 10, height = 8)
+  }, width = 10, height = 4 * n_rows)
+}
+
+# The paper's host-shift genes: significant in the same direction in Dsec vs Dmel
+# and Dsec vs Dsim, in both sexes.
+build_four_way <- function(entries, settings, universe) {
+  keys <- c(
+    Dmel_female = "dsec_taiwan_vs_dmel_taiwan female",
+    Dmel_male = "dsec_taiwan_vs_dmel_taiwan male",
+    Dsim_female = "dsec_japan_vs_dsim_japan female",
+    Dsim_male = "dsec_japan_vs_dsim_japan male"
+  )
+  entry_keys <- vapply(entries, function(entry) {
+    if (entry$method == "NOISeq") paste(entry$comparison, entry$sex) else ""
+  }, character(1))
+  selected <- entries[match(keys, entry_keys)]
+  names(selected) <- names(keys)
+  membership <- lapply(c(up = "up", down = "down"), function(direction) {
+    sapply(selected, function(entry) {
+      universe %in% directional_ids(entry, settings, direction)
+    })
+  })
+  rows <- lapply(names(membership), function(direction) {
+    ids <- universe[rowSums(membership[[direction]]) == length(keys)]
+    table <- data.frame(
+      ortholog_id = ids, direction = rep(direction, length(ids)), stringsAsFactors = FALSE
+    )
+    for (name in names(selected)) {
+      result <- selected[[name]]$table
+      index <- match(ids, result$ortholog_id)
+      table[[paste0(name, "_M")]] <- result$.effect[index]
+      table[[paste0(name, "_prob")]] <- result$.prob[index]
+    }
+    table
+  })
+  background <- universe[rowSums(sapply(selected, function(entry) {
+    universe %in% entry$table$ortholog_id[is.finite(entry$table$.prob)]
+  })) > 0L]
+  list(genes = do.call(rbind, rows), membership = membership, background = background)
+}
+
+plot_four_way <- function(membership, path) {
+  labels <- c("vs Dmel, female", "vs Dmel, male", "vs Dsim, female", "vs Dsim, male")
+  colors <- c(up = "#2878B5", down = "#D9534F")
+  save_plot(path, function() {
+    old_par <- graphics::par(no.readonly = TRUE)
+    on.exit(graphics::par(old_par), add = TRUE)
+    graphics::layout(matrix(1:4, nrow = 2L), heights = c(3, 1.5))
+    for (direction in names(membership)) {
+      member <- membership[[direction]]
+      member <- member[rowSums(member) > 0L, , drop = FALSE]
+      pattern <- apply(member, 1L, function(row) paste(as.integer(row), collapse = ""))
+      sizes <- sort(table(pattern), decreasing = TRUE)
+      all_four <- names(sizes) == "1111"
+      x <- seq_along(sizes)
+      graphics::par(mar = c(0.5, 9, 4, 1))
+      graphics::plot(
+        x, sizes, type = "n", axes = FALSE, xlab = "", ylab = "Genes",
+        xlim = c(0.5, length(sizes) + 0.5), ylim = c(0, max(sizes) * 1.1),
+        main = paste0(
+          if (direction == "up") "Higher" else "Lower", " in D. sechellia: ",
+          sum(sizes[all_four]), " genes in all four"
+        )
+      )
+      graphics::rect(
+        x - 0.35, 0, x + 0.35, sizes, border = NA,
+        col = ifelse(all_four, colors[[direction]], "grey70")
+      )
+      graphics::text(x, sizes, sizes, pos = 3, cex = 0.8)
+      graphics::axis(2, las = 1)
+      graphics::par(mar = c(1, 9, 0.5, 1))
+      graphics::plot(
+        x, x, type = "n", axes = FALSE, xlab = "", ylab = "",
+        xlim = c(0.5, length(sizes) + 0.5), ylim = c(0.5, 4.5)
+      )
+      graphics::axis(
+        2, at = 4:1, labels = paste0(labels, " (", colSums(member), ")"),
+        las = 1, tick = FALSE, cex.axis = 0.85
+      )
+      for (column in x) {
+        present <- strsplit(names(sizes)[[column]], "")[[1L]] == "1"
+        graphics::points(
+          rep(column, 4L), 4:1, pch = 16, cex = 1.5,
+          col = ifelse(present, if (all_four[[column]]) colors[[direction]] else "grey30", "grey90")
+        )
+      }
+    }
+  }, width = 14, height = 6.5)
 }
 
 read_optional_gene_list <- function(path, description) {
@@ -452,7 +542,7 @@ read_chemosensory_list <- function(path) {
   table <- validate_ids(read_table(path), path)
   family_column <- find_column(table, "family", "chemosensory family")
   table$family <- tolower(trimws(as.character(table[[family_column]])))
-  valid_families <- c("obp", "or", "ir", "gr")
+  valid_families <- c("obp", "or", "gr", "ir", "cheab", "csp")
   if (anyNA(table$family) || any(!table$family %in% valid_families)) {
     abort(paste(
       "Chemo list family values must be one of:",
@@ -463,6 +553,20 @@ read_chemosensory_list <- function(path) {
     abort("Chemo list must contain at most one row per ortholog_id.")
   }
   table[, c("ortholog_id", "family"), drop = FALSE]
+}
+
+# One-sided Fisher exact test: is the category over-represented in the selection?
+enrichment_p_value <- function(hits, selected_n, category_n, background_n) {
+  if (background_n == 0L || selected_n == 0L || category_n == 0L) {
+    return(NA_real_)
+  }
+  contingency <- matrix(
+    c(hits, selected_n - hits,
+      category_n - hits, background_n - category_n - selected_n + hits),
+    nrow = 2L,
+    byrow = TRUE
+  )
+  stats::fisher.test(contingency, alternative = "greater")$p.value
 }
 
 run_enrichment <- function(entries, settings, universe, annotations) {
@@ -495,22 +599,9 @@ run_enrichment <- function(entries, settings, universe, annotations) {
       background_category <- length(category_ids)
       selected_n <- length(selected)
       selected_category <- length(overlap)
-      p_value <- if (background_n == 0L || selected_n == 0L ||
-                     background_category == 0L) {
-        NA_real_
-      } else {
-        contingency <- matrix(
-          c(
-            selected_category,
-            selected_n - selected_category,
-            background_category - selected_category,
-            background_n - background_category - selected_n + selected_category
-          ),
-          nrow = 2L,
-          byrow = TRUE
-        )
-        stats::fisher.test(contingency, alternative = "greater")$p.value
-      }
+      p_value <- enrichment_p_value(
+        selected_category, selected_n, background_category, background_n
+      )
       rows[[length(rows) + 1L]] <- data.frame(
         method = entry$method,
         comparison = entry$comparison,
@@ -528,6 +619,79 @@ run_enrichment <- function(entries, settings, universe, annotations) {
   result <- do.call(rbind, rows)
   result$padj_BH <- stats::p.adjust(result$p_value, method = "BH")
   result
+}
+
+# Enrichment in the genes significant in all four comparisons, the paper's main
+# chemosensory result. Background: genes NOISeq could test in at least one of them.
+run_four_way_enrichment <- function(four_way, annotations) {
+  background <- four_way$background
+  families <- c("all_chemosensory", unique(annotations$family))
+  rows <- list()
+  for (gene_set in c("up_and_down", "up", "down")) {
+    selected <- four_way$genes$ortholog_id[
+      gene_set == "up_and_down" | four_way$genes$direction == gene_set
+    ]
+    result <- do.call(rbind, lapply(families, function(family) {
+      ids <- annotations$ortholog_id[
+        family == "all_chemosensory" | annotations$family == family
+      ]
+      ids <- intersect(background, ids)
+      hits <- intersect(selected, ids)
+      expected <- length(selected) * length(ids) / length(background)
+      data.frame(
+        gene_set = gene_set,
+        family = family,
+        background_genes = length(background),
+        selected_genes = length(selected),
+        family_in_background = length(ids),
+        family_in_selected = length(hits),
+        expected = round(expected, 3),
+        fold = if (expected > 0) round(length(hits) / expected, 2) else NA_real_,
+        p_value = enrichment_p_value(
+          length(hits), length(selected), length(ids), length(background)
+        ),
+        genes = paste(sort(hits), collapse = ","),
+        stringsAsFactors = FALSE
+      )
+    }))
+    result$padj_BH <- stats::p.adjust(result$p_value, method = "BH")
+    rows[[gene_set]] <- result
+  }
+  table <- do.call(rbind, rows)
+  table[, c(setdiff(names(table), "genes"), "genes")]
+}
+
+plot_four_way_enrichment <- function(enrichment, path) {
+  table <- enrichment[enrichment$gene_set == "up_and_down", , drop = FALSE]
+  labels <- c(
+    all_chemosensory = "All", obp = "Obp", or = "Or", gr = "Gr", ir = "Ir",
+    cheab = "CheA/B", csp = "Csp"
+  )[table$family]
+  values <- rbind(Observed = table$family_in_selected, Expected = table$expected)
+  save_plot(path, function() {
+    graphics::par(mar = c(6, 5, 4, 1))
+    centers <- graphics::barplot(
+      values, beside = TRUE, names.arg = labels, col = c("#5B8E7D", "grey80"),
+      border = NA, las = 1, ylim = c(0, max(values) * 1.3), ylab = "Genes",
+      main = paste(
+        "Chemosensory genes among the", table$selected_genes[[1L]],
+        "genes significant in all four comparisons"
+      )
+    )
+    graphics::text(
+      colMeans(centers), apply(values, 2L, max),
+      sprintf("%.1fx\np = %s", table$fold, vapply(signif(table$p_value, 2), format, character(1))),
+      pos = 3, cex = 0.85
+    )
+    graphics::legend(
+      "topright", legend = c("Observed", "Expected by chance"),
+      fill = c("#5B8E7D", "grey80"), border = NA, bty = "n"
+    )
+    graphics::mtext(
+      "p: one-sided Fisher exact test, before multiple-testing correction",
+      side = 1, line = 4, cex = 0.8
+    )
+  }, width = 10, height = 6)
 }
 
 plot_enrichment <- function(enrichment, path) {
@@ -590,7 +754,22 @@ main <- function() {
     ),
     stringsAsFactors = FALSE
   )
-  # Step 7 can be run with NOISeq only (for example with --lengths).
+  # Step 7 adds Dsec vs Dmel only when the count matrix has Dmel columns.
+  dmel_files <- paste0("NOISeq_dsec_taiwan_vs_dmel_taiwan_", c("female", "male"), ".tsv")
+  has_dmel <- any(file.exists(file.path(settings$differential_dir, dmel_files)))
+  if (has_dmel) {
+    specs <- rbind(
+      data.frame(
+        method = "NOISeq",
+        comparison = "dsec_taiwan_vs_dmel_taiwan",
+        sex = c("female", "male"),
+        filename = dmel_files,
+        stringsAsFactors = FALSE
+      ),
+      specs
+    )
+  }
+  # Step 7 can be run with NOISeq only.
   has_deseq2 <- any(file.exists(
     file.path(settings$differential_dir, specs$filename[specs$method == "DESeq2"])
   ))
@@ -619,6 +798,13 @@ main <- function() {
     file.path(settings$figures_dir, "step8_noi_sex_overlap")
   )
   plot_noi_md(entries, settings, file.path(settings$figures_dir, "step8_noi_md"))
+  if (has_dmel) {
+    four_way <- build_four_way(entries, settings, universe)
+    write_tsv(four_way$genes, file.path(settings$out_dir, "step8_four_way_genes.tsv"))
+    plot_four_way(
+      four_way$membership, file.path(settings$figures_dir, "step8_four_way_overlap")
+    )
+  }
   if (has_deseq2) {
     plot_deseq2_volcano(
       entries,
@@ -654,9 +840,24 @@ main <- function() {
     "Paper benchmark: 147 upregulated + 84 downregulated = 231 genes.",
     "The paper's 231-gene set is an intersection across four species-by-sex",
     "contrasts (Dsec vs Dmel and Dsec vs Dsim), using FPKM and NOISeq.",
-    "This project currently tests Dsec Japan vs Dsim Japan and Dsec Taiwan vs",
-    "Dsec Japan using featureCounts counts. These totals are not a like-for-like",
-    "replication; use a supplied paper gene list for direct ID overlap."
+    if (has_dmel) {
+      c(
+        paste0(
+          "This project, same four contrasts: ",
+          sum(four_way$genes$direction == "up"), " upregulated + ",
+          sum(four_way$genes$direction == "down"), " downregulated = ",
+          nrow(four_way$genes), " genes"
+        ),
+        "(step8_four_way_genes.tsv). It uses featureCounts counts, and Dmel lanes are",
+        "simulated because only one lane per sex exists."
+      )
+    } else {
+      c(
+        "This project currently tests Dsec Japan vs Dsim Japan and Dsec Taiwan vs",
+        "Dsec Japan using featureCounts counts. These totals are not a like-for-like",
+        "replication; use a supplied paper gene list for direct ID overlap."
+      )
+    }
   )
   if (is.null(paper_genes)) {
     report_lines <- c(
@@ -683,7 +884,7 @@ main <- function() {
       report_lines,
       "",
       "Chemosensory enrichment was NOT run: provide --chemosensory-list with",
-      "ortholog_id and family columns (family must be Obp, Or, Ir, or Gr)."
+      "ortholog_id and family columns (Obp, Or, Gr, Ir, CheAB or Csp)."
     )
     message(
       "Chemosensory enrichment skipped: pass --chemosensory-list with ",
@@ -704,6 +905,29 @@ main <- function() {
         " annotated orthologs in the supplied list; Fisher's exact test with",
         " BH adjustment across all method/comparison/family tests."
       )
+    )
+  }
+
+  if (has_dmel && !is.null(annotations)) {
+    four_way_enrichment <- run_four_way_enrichment(four_way, annotations)
+    write_tsv(
+      four_way_enrichment,
+      file.path(settings$out_dir, "step8_four_way_enrichment.tsv")
+    )
+    plot_four_way_enrichment(
+      four_way_enrichment,
+      file.path(settings$figures_dir, "step8_four_way_enrichment")
+    )
+    total <- four_way_enrichment[1L, ]
+    report_lines <- c(
+      report_lines,
+      "",
+      paste0(
+        "Genes significant in all four contrasts: ", total$family_in_selected, " of ",
+        total$selected_genes, " are chemosensory (", total$fold,
+        "x expected, Fisher p = ", signif(total$p_value, 2), ")."
+      ),
+      "The paper reports 18 of 231, from 177 of 9,844 expressed genes (4.3x expected)."
     )
   }
 

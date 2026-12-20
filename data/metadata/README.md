@@ -37,3 +37,9 @@ Sources:
 - [GSE99545 (D. melanogaster, Taiwan)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545);
   SRA BioProject [PRJNA388757](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA388757).
 - Shiao et al. (2015), Methods: lanes used as technical replicates.
+
+## Chemosensory gene list
+
+`chemosensory_orthologs.tsv` lists the 202 chemosensory genes in the ortholog
+table, made by `code/make_chemosensory_list.py`. Family sizes match Shiao et al.
+2015 (Results): 51 Obp, 48 Or, 45 Gr, 34 Ir, 20 CheA/B, 4 Csp.

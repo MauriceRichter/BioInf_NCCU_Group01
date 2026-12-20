@@ -41,3 +41,42 @@ calls in both sexes with the same direction (Dsec Japan vs Dsim Japan), 376 are
 also significant in DESeq2 (adjusted p < 0.05) in that direction. Both methods
 use the same reads, so this is agreement between methods, not independent
 confirmation.
+
+## Results with Dmel
+
+`with_dmel/` adds Dsec Taiwan vs Dmel Taiwan (NOISeq, length-corrected). The
+other tables there are identical to `length_corrected/`.
+
+| Comparison | Paper | This project |
+| --- | ---: | ---: |
+| Dsec vs Dmel, male | 985 | 903 |
+| Dsec vs Dmel, female | 1,142 | 921 |
+| Dsec vs Dsim, male | 1,254 | 1,189 |
+| Dsec vs Dsim, female | 751 | 415 |
+| All four, same direction (up + down) | 147 + 84 = 231 | 70 + 71 = 141 |
+
+**Known problem: overlapping Dmel genes.** featureCounts discards reads that fall
+on exons of two genes. The Dmel annotation has many overlapping genes, so about
+120 orthologs get almost no Dmel reads (FPKM < 0.1) while Dsec is at 5 FPKM or
+more. The authors' own Dmel values are 1 FPKM or more for 76 (male) and 79
+(female) of them, so those genes look higher in Dsec by mistake. The four-way set
+is affected much less: 5 of its 141 genes have over half of their Dmel exons
+overlapped (CG30100, CG30343, Ctr1B, JhI-26, Pmi).
+
+## Chemosensory enrichment
+
+Are chemosensory genes over-represented among the genes significant in all four
+comparisons? Tables are in `results/step8/with_dmel/`.
+
+| | Paper | This project |
+| --- | ---: | ---: |
+| Chemosensory genes / significant genes | 18 / 231 | 8 / 141 |
+| Chemosensory genes / background genes | 177 / 9,844 | 195 / 9,997 |
+| Fold over chance | 4.3 | 2.9 |
+
+The one-sided Fisher p-value is 0.006 (0.022 after BH). Obp genes carry the signal
+(6 genes, 9.2-fold); no other family is significant alone. The eight genes are
+CheA87a, Obp19a, Obp50a, Obp56d, Or85c (higher in Dsec) and Obp56e, Obp99c, Obp99d
+(lower). In NOISeq, each of the four species comparisons is also enriched, while
+Dsec Taiwan vs Dsec Japan is not. DESeq2 shows no significant enrichment for Dsec vs
+Dsim (p = 0.07), where it calls 4,627 genes significant.
