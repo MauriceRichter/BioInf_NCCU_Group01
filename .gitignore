@@ -16,6 +16,7 @@
 !/results/differential/
 !/results/figures/
 !/results/step8/
+!/results/archive/
 
 # Local analysis environments and editor files
 .Rproj.user/

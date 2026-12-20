@@ -6,8 +6,9 @@ It reads the merged raw-count matrix from
 [`s6_merge_orthologs.py`](../../code/s6_merge_orthologs.py) and the sample
 sheet, then writes NOISeq and DESeq2 result tables here.
 
-The project-scope comparisons are Dsec Japan vs Dsim Japan and Dsec Taiwan vs
-Dsec Japan. NOISeq results are split by sex and use technical lanes as
+The comparisons are Dsec Taiwan vs Dmel Taiwan (NOISeq only), Dsec Japan vs Dsim
+Japan, and Dsec Taiwan vs Dsec Japan. All results are corrected for gene length.
+NOISeq results are split by sex and use technical lanes as
 exploratory replicates. DESeq2 sums lanes by `library_id` and fits shared
 species/population effects adjusted for sex. The model assumes no sex-by-group
 interaction and has few library-level samples; document this limitation when
@@ -15,10 +16,10 @@ interpreting results. No DESeq2 significance cutoff is applied by the script.
 
 `step7_sessionInfo.txt` records the R and package versions used for the run.
 
-## Length-corrected results
+## Effect of the length correction
 
-`length_corrected/` holds the results of Step 7 with `--lengths`. NOISeq genes
-with probability >= 0.95:
+NOISeq genes with probability >= 0.95. The raw-count results are in
+[`results/archive/raw_counts/`](../archive/README.md).
 
 | Comparison | Sex | Raw counts | Length-corrected |
 | --- | --- | ---: | ---: |
@@ -42,10 +43,9 @@ also significant in DESeq2 (adjusted p < 0.05) in that direction. Both methods
 use the same reads, so this is agreement between methods, not independent
 confirmation.
 
-## Results with Dmel
+## Comparison with the paper
 
-`with_dmel/` adds Dsec Taiwan vs Dmel Taiwan (NOISeq, length-corrected). The
-other tables there are identical to `length_corrected/`.
+Number of significant genes in the paper's four comparisons:
 
 | Comparison | Paper | This project |
 | --- | ---: | ---: |
@@ -66,7 +66,7 @@ overlapped (CG30100, CG30343, Ctr1B, JhI-26, Pmi).
 ## Chemosensory enrichment
 
 Are chemosensory genes over-represented among the genes significant in all four
-comparisons? Tables are in `results/step8/with_dmel/`.
+comparisons? Tables are in `results/step8/`.
 
 | | Paper | This project |
 | --- | ---: | ---: |

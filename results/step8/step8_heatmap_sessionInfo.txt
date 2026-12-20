@@ -1,15 +1,15 @@
 R version 4.5.3 (2026-03-11)
-Platform: x86_64-conda-linux-gnu
-Running under: Ubuntu 24.04.4 LTS
+Platform: aarch64-apple-darwin20.0.0
+Running under: macOS Tahoe 26.6
 
 Matrix products: default
-BLAS/LAPACK: /home/jovyan/BioInf_NCCU_Group01/.pixi/envs/default/lib/libopenblasp-r0.3.34.so;  LAPACK version 3.12.0
+BLAS/LAPACK: /Users/guyunyi/Desktop/bio_final/BioInf_NCCU_Group01/.pixi/envs/default/lib/libopenblas.0.dylib;  LAPACK version 3.12.0
 
 locale:
 [1] C
 
-time zone: Etc/UTC
-tzcode source: system (glibc)
+time zone: Asia/Taipei
+tzcode source: system (macOS)
 
 attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     

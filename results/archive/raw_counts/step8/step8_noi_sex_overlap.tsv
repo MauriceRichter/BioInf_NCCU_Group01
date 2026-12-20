@@ -1,0 +1,5 @@
+comparison	direction	male_only	shared	female_only	male_total	female_total
+dsec_japan_vs_dsim_japan	up	157	386	44	543	430
+dsec_japan_vs_dsim_japan	down	659	358	24	1017	382
+dsec_taiwan_vs_dsec_japan	up	7	16	12	23	28
+dsec_taiwan_vs_dsec_japan	down	64	76	57	140	133

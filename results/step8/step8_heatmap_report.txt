@@ -1,9 +1,9 @@
 Heatmap interpretation and method
 
 Orthologs in count matrix: 10022.
-Libraries after summing technical lanes: 6.
-Species available: Dsec, Dsim.
-Family panels (Obp, Or, Ir, Gr) use CPM-normalized counts ranked within
+Libraries after summing technical lanes: 8.
+Species available: Dmel, Dsec, Dsim.
+Family panels (Obp, Or, Ir, Gr) use TPM-normalized counts ranked within
 each family separately for every library, analogous to the paper's
 within-family ranked-expression heatmaps.
 The transcriptome panel displays only the most variable orthologs from

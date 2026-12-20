@@ -1,17 +1,12 @@
 # Figures
 
-Store final, reproducible figures for the report or presentation here.
-[`s8_interpret_results.R`](../../code/s8_interpret_results.R) writes PDF and
-PNG summaries here, including NOISeq M-D plots, DESeq2 volcano plots, and
-male/female gene-set overlap diagrams.
+Final Step 8 figures for the report, each as PDF and PNG.
 
-[`s8_heatmaps.R`](../../code/s8_heatmaps.R) adds family-ranked Obp, Or, Ir,
-and Gr heatmaps and a top-variable-ortholog heatmap, also as PDF and PNG.
-Check `results/step8/step8_heatmap_report.txt` for the samples and method
-used; Dmel appears only when its runs are in the Step 6 count matrix.
+- [`s8_interpret_results.R`](../../code/s8_interpret_results.R): significant-gene
+  totals, NOISeq M-D plots, DESeq2 volcano plots, male/female overlap, four-way
+  overlap, and chemosensory enrichment.
+- [`s8_heatmaps.R`](../../code/s8_heatmaps.R): Obp, Or, Ir and Gr rank heatmaps
+  and a top-variable-ortholog heatmap, based on TPM.
 
-The checked-in family heatmaps were generated before family recognition was
-restricted to standard gene-symbol patterns. Treat those four family panels
-as provisional and rerun `pixi run Rscript code/s8_heatmaps.R` from the
-repository root to refresh them and their manifest before presentation. The
-top-variable-ortholog heatmap is not affected by family-name matching.
+`results/step8/step8_heatmap_report.txt` lists the samples and method used for the
+heatmaps. Older figures are in [`results/archive/`](../archive/README.md).
