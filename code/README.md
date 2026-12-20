@@ -223,13 +223,14 @@ the sample sheet:
 pixi run python code/s6_merge_orthologs.py \
   --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
   --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
+  --dmel-counts data/processed/pipeline/counts/dmel_counts.tsv \
   --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
 ```
 
-Add `--dmel-counts data/processed/pipeline/counts/dmel_counts.tsv` to include
-Dmel columns in the merged matrix. The instructor's ortholog CSV is not
-currently in the repository; place that file at the path above or pass its
-actual path with `--orthologs`.
+Keep `--dmel-counts`: the final results include Dmel, and without it this command
+overwrites the final matrix with one that has no Dmel columns. The instructor's
+ortholog CSV is not currently in the repository; place that file at the path
+above or pass its actual path with `--orthologs`.
 
 The output is `results/counts/ortholog_counts.tsv`; excluded ortholog IDs and
 reasons go to `results/counts/ortholog_counts_excluded.tsv`. Missing gene IDs
@@ -241,7 +242,7 @@ are excluded, not treated as zero counts. Gene lengths for each species go to
 [`s7_differential_expression.R`](./s7_differential_expression.R) runs NOISeq
 and DESeq2 for Dsec Japan vs Dsim Japan and Dsec Taiwan vs Dsec Japan. If the
 merged matrix has Dmel columns, NOISeq also compares Dsec Taiwan vs Dmel Taiwan
-(see [Adding Dmel](#adding-dmel-steps-68)); DESeq2 ignores Dmel.
+(see [Dmel in Steps 6–8](#dmel-in-steps-68)); DESeq2 ignores Dmel.
 
 Run from the project root after Step 6:
 
@@ -249,20 +250,19 @@ Run from the project root after Step 6:
 pixi run Rscript code/s7_differential_expression.R
 ```
 
-This uses raw counts. About half of the orthologs have a different annotated
-length in Dsec and Dsim, and a longer gene collects more reads at the same
-expression level. To correct for this, pass the lengths from Step 6:
-
-```sh
-pixi run Rscript code/s7_differential_expression.R \
-  --lengths results/counts/ortholog_counts_lengths.tsv
-```
+About half of the orthologs have a different annotated length in Dsec and Dsim,
+and a longer gene collects more reads at the same expression level. Step 7
+therefore corrects for gene length by default, using
+`results/counts/ortholog_counts_lengths.tsv` from Step 6.
 
 For NOISeq, each sample is divided by its own species' gene lengths (reads per
 kilobase) before upper-quartile normalization. DESeq2 needs integer counts, so
 it receives the lengths separately (`avgTxLength`) and combines them with
-sequencing depth. Results go to `results/differential/length_corrected/`, so
-the raw-count results are kept.
+sequencing depth.
+
+To run without the correction, use `--lengths none` and a different `--out-dir`,
+so that the final results are not overwritten. The uncorrected results are kept in
+[`results/archive/`](../results/archive/README.md).
 
 The Pixi environment specifies the Bioconductor packages NOISeq and DESeq2.
 The sample sheet must contain the correct `library_id` values. Step 7 sums
@@ -280,10 +280,8 @@ see the [output notes](../results/differential/README.md).
 outputs, creates presentation-ready PDF and PNG figures, compares male/female
 NOISeq gene-set overlaps in Venn-style panels, and makes NOISeq M-D and DESeq2
 volcano plots. Its plot types are original, analogous visualizations; they do
-not copy the paper's figure artwork. The paper's Figure 1 uses four
-species-by-sex contrasts, while this project currently tests Dsec Japan vs
-Dsim Japan and Dsec Taiwan vs Dsec Japan, so the plotted sets are not directly
-equivalent to the paper's 231-gene intersection ([Shiao et al., 2015,
+not copy the paper's figure artwork. `step8_four_way_overlap` uses the same four
+species-by-sex contrasts as the paper's Figure 1 ([Shiao et al., 2015,
 Fig. 1](https://doi.org/10.1093/gbe/evv183)).
 
 Run from the repository root after Step 7:
@@ -307,12 +305,11 @@ Chemosensory enrichment asks whether smell and taste genes are over-represented
 among the significant genes. It needs a gene list,
 `data/metadata/chemosensory_orthologs.tsv` (202 genes in six families: Obp, Or,
 Gr, Ir, CheA/B, Csp), which [`make_chemosensory_list.py`](./make_chemosensory_list.py)
-builds from the ortholog table. The family sizes match the paper exactly.
+builds from the ortholog table. The family sizes match the paper exactly. The list
+is in the repository and is used by default; to rebuild it:
 
 ```sh
 pixi run python code/make_chemosensory_list.py
-pixi run Rscript code/s8_interpret_results.R \
-  --chemosensory-list data/metadata/chemosensory_orthologs.tsv
 ```
 
 Step 8 runs one-sided Fisher exact tests against all tested orthologs, with BH
@@ -320,40 +317,18 @@ adjustment. `step8_chemosensory_enrichment.tsv` covers each comparison. With Dme
 results, `step8_four_way_enrichment.tsv` (and figure) covers the genes significant
 in all four comparisons; BH there is applied within each gene set.
 
-If no chemosensory list is supplied, plotting and summary still run, and the
+With `--chemosensory-list none`, plotting and summary still run, and the
 report explicitly says enrichment was skipped. NOISeq uses probability
 `>= 0.95`; DESeq2 uses adjusted `p < 0.05` by default. These thresholds and
 the different analysis scopes are shown in the report and summary table;
 DESeq2's adjusted-p threshold is not equivalent to the paper's NOISeq
 probability threshold.
 
-### Adding Dmel (Steps 6–8)
+### Dmel in Steps 6–8
 
 The paper's 231 genes are significant in four comparisons: Dsec vs Dmel (Taiwan
-samples) and Dsec vs Dsim (Japan samples), each in males and females. To run all
-four:
-
-```sh
-pixi run python code/s6_merge_orthologs.py \
-  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
-  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
-  --dmel-counts data/processed/pipeline/counts/dmel_counts.tsv \
-  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv \
-  --output results/counts/ortholog_counts_with_dmel.tsv
-pixi run Rscript code/s7_differential_expression.R \
-  --counts results/counts/ortholog_counts_with_dmel.tsv \
-  --lengths results/counts/ortholog_counts_with_dmel_lengths.tsv \
-  --out-dir results/differential/with_dmel
-pixi run Rscript code/s8_interpret_results.R \
-  --counts results/counts/ortholog_counts_with_dmel.tsv \
-  --differential-dir results/differential/with_dmel \
-  --chemosensory-list data/metadata/chemosensory_orthologs.tsv \
-  --out-dir results/step8/with_dmel --figures-dir results/figures/with_dmel
-pixi run Rscript code/s8_heatmaps.R \
-  --counts results/counts/ortholog_counts_with_dmel.tsv \
-  --lengths results/counts/ortholog_counts_with_dmel_lengths.tsv \
-  --out-dir results/step8/with_dmel --figures-dir results/figures/with_dmel
-```
+samples) and Dsec vs Dsim (Japan samples), each in males and females. All four
+are run whenever the Step 6 matrix has Dmel columns.
 
 Dmel has one lane per sex, so Step 7 draws three artificial lanes from it with a
 fixed random seed, as the paper did with NOISeq-sim. Step 8 then writes
@@ -363,7 +338,7 @@ fixed random seed, as the paper did with NOISeq-sim. Step 8 then writes
 
 [`s8_heatmaps.R`](./s8_heatmaps.R) creates rank-based expression heatmaps for
 the Obp, Or, Ir, and Gr families, plus a separate heatmap of the most variable
-orthologs. It sums lanes belonging to the same `library_id`, calculates CPM,
+orthologs. It sums lanes belonging to the same `library_id`, calculates TPM,
 and ranks genes within each family for every library, following the paper's
 rank-heatmap idea. It writes PDF and PNG files to `results/figures/` and a
 sample/normalization report to `results/step8/`.
@@ -386,38 +361,13 @@ pixi run Rscript code/s8_heatmaps.R \
   --annotations data/metadata/chemosensory_orthologs.tsv
 ```
 
-The existing Step 6 command used only Dsec and Dsim count files, so those
-heatmaps will omit Dmel. To include the paper's Dmel groups, rebuild the
-ortholog matrix with the Dmel count table as well, then rerun the heatmap
-script:
-
-```sh
-pixi run python code/s6_merge_orthologs.py \
-  --dsec-counts data/processed/pipeline/counts/dsec_counts.tsv \
-  --dsim-counts data/processed/pipeline/counts/dsim_counts.tsv \
-  --dmel-counts data/processed/pipeline/counts/dmel_counts.tsv \
-  --orthologs data/reference/all_3spe-exist+noDup_paper1.csv
-pixi run Rscript code/s8_heatmaps.R
-```
-
-For length-corrected figures, use the corrected Step 7 results and pass the
-gene lengths to the heatmaps, which then rank genes by TPM instead of CPM:
-
-```sh
-pixi run Rscript code/s8_interpret_results.R \
-  --differential-dir results/differential/length_corrected \
-  --out-dir results/step8/length_corrected \
-  --figures-dir results/figures/length_corrected
-pixi run Rscript code/s8_heatmaps.R \
-  --lengths results/counts/ortholog_counts_lengths.tsv \
-  --out-dir results/step8/length_corrected \
-  --figures-dir results/figures/length_corrected
-```
+By default the heatmaps use TPM, which corrects for gene length. Use
+`--lengths none` for CPM.
 
 DESeq2 panels are left out when the Step 7 directory has no DESeq2 results.
 
 These are analogous plots, not an exact reproduction: this project uses
-featureCounts-derived CPM and does not calculate the paper's pvclust AU/BP
+featureCounts-derived TPM and does not calculate the paper's pvclust AU/BP
 bootstrap support. The whole-transcriptome-style panel contains only the top
 variable orthologs in the one-to-one merged matrix. The currently committed
 family heatmaps predate the stricter symbol matching above; rerun the command

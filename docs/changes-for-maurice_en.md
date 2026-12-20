@@ -9,7 +9,7 @@
 > 2. A Dsec vs Dmel comparison, so we can compare with the paper's 231 genes
 > 3. A chemosensory gene enrichment analysis, to see whether smell and taste genes are over-represented
 >
-> Your original results are all still there; the new ones are in separate folders. Everything is pushed to `yunyi_Dev`. Have you been changing Steps 6–8 recently? I don't want us to edit the same parts. There are also a few things I'd like us to decide together, listed at the end of the notes.
+> Your original results are kept in `results/archive/raw_counts/`; the new ones are now in the main `results/` folders. Everything is pushed to `yunyi_Dev`. Have you been changing Steps 6–8 recently? I don't want us to edit the same parts. There are also a few things I'd like us to decide together, listed at the end of the notes.
 
 ## 1. What changed
 
@@ -64,13 +64,13 @@ Chemosensory enrichment (genes significant in all four comparisons):
 
 | Version | Location |
 |---|---|
-| Your original results | `results/differential/`, `results/step8/`, `results/figures/` |
-| With length correction | `length_corrected/` inside each of those three folders |
-| With length correction, Dmel and enrichment | `with_dmel/` inside each of those three folders |
+| **Final**: length correction, Dmel and enrichment | `results/differential/`, `results/step8/`, `results/figures/` |
+| Your original results | `results/archive/raw_counts/` |
+| With length correction only | `results/archive/length_corrected/` |
 
 - The commands to rerun everything are in `code/README.md`, Steps 6–8.
-- Without `--lengths`, Step 7 and the heatmaps still use the original method.
-- For now, only the heatmaps in `with_dmel/` have the fixed title and color note.
+- Steps 7 and 8 now use the final method by default. Use `--lengths none` for the original method.
+- Only the final heatmaps have the fixed title and color note.
 
 ## 4. Known problems
 
@@ -80,7 +80,7 @@ Chemosensory enrichment (genes significant in all four comparisons):
 
 ## 5. Things to decide together
 
-1. Which version should be our final results? I suggest `with_dmel/`, because it has the length correction and can be compared with the paper's four comparisons.
+1. Are you OK with the version now in the main `results/` folders as our final results? I chose it because it has the length correction and can be compared with the paper's four comparisons.
 2. Should we include Dmel in the report?
 3. I have kept the overlapping genes and would only explain the problem in the report. Is that OK with you?
 4. Should we also do a GO enrichment analysis (all functional categories)? If so, who does it?

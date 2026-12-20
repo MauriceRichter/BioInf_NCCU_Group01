@@ -8,8 +8,8 @@ parse_arguments <- function(args) {
   settings <- list(
     counts = "results/counts/ortholog_counts.tsv",
     sample_sheet = "data/metadata/sample_sheet_template.csv",
-    lengths = NULL,
-    out_dir = NULL,
+    lengths = "results/counts/ortholog_counts_lengths.tsv",
+    out_dir = "results/differential",
     method = "both"
   )
   if ("--help" %in% args || "-h" %in% args) {
@@ -20,11 +20,11 @@ parse_arguments <- function(args) {
       settings$counts, ")\n",
       "  --sample-sheet PATH  Sample metadata CSV (default: ",
       settings$sample_sheet, ")\n",
-      "  --lengths PATH       Gene lengths per species from Step 6. When given,\n",
-      "                       NOISeq uses reads per kilobase instead of raw counts,\n",
-      "                       and DESeq2 keeps raw counts but adjusts for length\n",
-      "  --out-dir PATH       Result directory (default: results/differential, or\n",
-      "                       results/differential/length_corrected with --lengths)\n",
+      "  --lengths PATH       Gene lengths per species from Step 6 (default:\n",
+      "                       ", settings$lengths, ").\n",
+      "                       NOISeq uses reads per kilobase, and DESeq2 keeps raw\n",
+      "                       counts but adjusts for length. Use \"none\" to skip\n",
+      "  --out-dir PATH       Result directory (default: ", settings$out_dir, ")\n",
       "  --method METHOD      both, noiseq, or deseq2 (default: both)\n\n",
       "If the count matrix has Dmel columns, NOISeq also compares Dsec Taiwan with\n",
       "Dmel Taiwan, using simulated Dmel lanes. DESeq2 never uses Dmel.\n",
@@ -60,12 +60,8 @@ parse_arguments <- function(args) {
   if (!settings$method %in% c("both", "noiseq", "deseq2")) {
     abort("--method must be one of: both, noiseq, deseq2.")
   }
-  if (is.null(settings$out_dir)) {
-    settings$out_dir <- if (is.null(settings$lengths)) {
-      "results/differential"
-    } else {
-      "results/differential/length_corrected"
-    }
+  if (identical(tolower(settings$lengths), "none")) {
+    settings["lengths"] <- list(NULL)
   }
   settings
 }

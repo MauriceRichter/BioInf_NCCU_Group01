@@ -21,9 +21,9 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | 2 Quality control | FastQC and MultiQC reports are available under `results/qc/` |
 | 3 Reference genome | FlyBase references were prepared for alignment and counting; large indexes/intermediates remain server-side |
 | 4–5 | Alignment and featureCounts completed; per-species run outputs remain in the server data area |
-| 6 | Completed: 10,022 complete Dsec/Dsim orthologs; 13 incomplete rows excluded; Dmel was not supplied to the reported merge |
-| 7 | Completed: four NOISeq and two DESeq2 result tables are tracked under `results/differential/` |
-| 8 | Summary tables and plots are tracked under `results/`; family heatmaps need regeneration after the stricter symbol-matching fix |
+| 6 | Completed: 10,022 complete orthologs; 13 incomplete rows excluded; Dmel is included |
+| 7 | Completed: six NOISeq and two DESeq2 result tables are tracked under `results/differential/` |
+| 8 | Completed: summary, overlap and enrichment tables and plots are tracked under `results/`; earlier versions are in `results/archive/` |
 | Environment | The full pipeline was run on the AUP server with Pixi; see the tracked session information files |
 
 ## 2. Overall pipeline: inputs, outputs, and storage location for each step
@@ -101,11 +101,9 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 
 ### Step 6: Merging ortholog counts
 
-- The 20-run sample sheet includes Dmel, but the selected project comparisons
-  use Dsec and Dsim only. Merge the Dsec and Dsim count tables using their
-  columns in the ortholog CSV (`#gene,Dmel,Dsec,Dsim`); the Dmel count table
-  can be omitted or included.
-- The merger excludes ortholog rows whose required Dsec/Dsim IDs are blank or
+- Merge the Dmel, Dsec and Dsim count tables using their columns in the ortholog
+  CSV (`#gene,Dmel,Dsec,Dsim`).
+- The merger excludes ortholog rows whose required IDs are blank or
   absent from that species' count table, and records the reason. A zero count
   remains distinct from an absent gene ID.
 - The merged matrix columns are run accessions, not metadata. Step 7 joins the
@@ -119,14 +117,12 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
   creates Venn-style male/female overlap panels for the project's NOISeq
   contrasts. These are analogous original plots, not copies of paper artwork.
 - The paper reported 147 upregulated and 84 downregulated genes (231 total)
-  intersecting four species-by-sex comparisons. Our project uses two different
-  contrasts, including a Dsec population comparison, so its counts are not a
-  direct reproduction of that 231-gene set.
-- Chemosensory enrichment runs only when supplied a curated TSV mapping
-  `ortholog_id` to `family` (`Obp`, `Or`, `Ir`, or `Gr`). It uses all tested
+  intersecting four species-by-sex comparisons. Step 8 makes the same four-way
+  intersection: 70 up and 71 down (141 total).
+- Chemosensory enrichment uses `data/metadata/chemosensory_orthologs.tsv`, which
+  maps `ortholog_id` to `family`. It uses all tested
   Step 6 orthologs as background, one-sided Fisher exact tests, and BH
-  adjustment. If the optional list is absent, the script reports that
-  enrichment was skipped rather than inferring gene-family membership.
+  adjustment.
 - A paper-gene TSV with `ortholog_id` can optionally be passed to calculate
   ID overlap with the supplementary gene set. Without that list, the script
   reports the published 231-gene benchmark and its scope caveat only.
@@ -177,14 +173,15 @@ So each comparison is really "2 Dsec libraries" vs "1 Dsim library" or "1 Dmel l
 
 ### 4.5.1 Step 7 implementation choice (2026-12-15)
 
-For the current project scope, step 7 compares Dsec Japan with Dsim Japan and
-Dsec Taiwan with Dsec Japan; Dmel is not included in these contrasts. The
+Updated 2026-12-20: step 7 compares Dsec Taiwan with Dmel Taiwan (NOISeq only),
+Dsec Japan with Dsim Japan, and Dsec Taiwan with Dsec Japan, and corrects both
+methods for gene length. The
 implementation in [`s7_differential_expression.R`](../code/s7_differential_expression.R)
 provides both methods:
 
 - NOISeq runs each contrast separately by sex, uses lane-level counts as
-  technical replicates, upper-quartile normalization, and no length
-  correction. These are exploratory count-based results, not a reproduction
+  technical replicates, upper-quartile normalization, and reads per kilobase
+  to correct for gene length. These are exploratory count-based results, not a reproduction
   of the paper's Cufflinks-FPKM analysis.
 - DESeq2 sums runs sharing `library_id` before testing and fits
   `~ sex + population + species` to the project samples. Its two contrasts

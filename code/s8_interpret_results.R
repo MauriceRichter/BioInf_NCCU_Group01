@@ -10,7 +10,7 @@ parse_arguments <- function(args) {
     counts = "results/counts/ortholog_counts.tsv",
     out_dir = "results/step8",
     figures_dir = "results/figures",
-    chemosensory_list = NULL,
+    chemosensory_list = "data/metadata/chemosensory_orthologs.tsv",
     paper_genes = NULL,
     padj_cutoff = 0.05,
     prob_cutoff = 0.95
@@ -24,7 +24,9 @@ parse_arguments <- function(args) {
       "  --out-dir PATH           Step 8 tables and report directory\n",
       "  --figures-dir PATH       Figure output directory\n",
       "  --chemosensory-list PATH TSV with ortholog_id and family\n",
-      "                           (Obp/Or/Gr/Ir/CheAB/Csp)\n",
+      "                           (Obp/Or/Gr/Ir/CheAB/Csp); default:\n",
+      "                           ", settings$chemosensory_list, ".\n",
+      "                           Use \"none\" to skip enrichment\n",
       "  --paper-genes PATH       Optional TSV with ortholog_id from paper Table S11\n",
       "  --padj-cutoff NUMBER     DESeq2 adjusted-p threshold (default 0.05)\n",
       "  --prob-cutoff NUMBER     NOISeq probability threshold (default 0.95)\n",
@@ -62,6 +64,9 @@ parse_arguments <- function(args) {
     }
     settings[[key]] <- value
     index <- index + 2L
+  }
+  if (identical(tolower(settings$chemosensory_list), "none")) {
+    settings["chemosensory_list"] <- list(NULL)
   }
   settings
 }

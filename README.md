@@ -28,8 +28,7 @@ expression](code/s7_differential_expression.R). Their inputs, assumptions,
 and run commands are documented in the [code guide](code/README.md) and
 [pipeline plan](docs/pipeline-plan.en.md). The server run completed with
 10,022 complete orthologs and 13 excluded incomplete orthologs; Step 7 and
-Step 8 outputs are tracked. The four family heatmaps need regeneration with
-the corrected gene-symbol matching rule described in the final report.
+Step 8 outputs are tracked under [`results/`](results/README.md).
 
 ## Folder organization and project information
 
@@ -54,8 +53,8 @@ The presentation identifies these GEO series:
 | **Total** | **20 runs** |  | **~120 GB (estimate)** |
 
 The sample sheet contains all 20 run accessions and their run-to-sample, sex,
-and replicate mapping. Dmel is included in the data, but the selected Step 7
-comparisons use Dsec and Dsim only. Keep metadata and provenance in
+and replicate mapping. Step 7 compares Dsec with Dmel, Dsec with Dsim, and the
+two Dsec populations. Keep metadata and provenance in
 `data/metadata/`; raw FASTQ, reference indexes, and large alignment
 intermediates are excluded from Git. Curated QC reports, count summaries,
 differential-expression tables, and figures under `results/` are tracked.
@@ -71,8 +70,8 @@ scripts for Step 8.
 
 See the [final project report](FINAL_README.md) for the completed workflow,
 the confirmed results available from the server run, and a careful comparison
-with Shiao et al. (2015). The paper's values are benchmarks, not expected or
-guaranteed outcomes for our different contrasts.
+with Shiao et al. (2015). Earlier versions of the results are in
+[`results/archive/`](results/archive/README.md).
 
 ## References
 

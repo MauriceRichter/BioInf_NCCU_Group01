@@ -9,7 +9,7 @@ parse_arguments <- function(args) {
     counts = "results/counts/ortholog_counts.tsv",
     sample_sheet = "data/metadata/sample_sheet_template.csv",
     annotations = NULL,
-    lengths = NULL,
+    lengths = "results/counts/ortholog_counts_lengths.tsv",
     figures_dir = "results/figures",
     out_dir = "results/step8",
     top_variable = 500L
@@ -21,7 +21,9 @@ parse_arguments <- function(args) {
       "  --counts PATH          Step 6 ortholog count matrix\n",
       "  --sample-sheet PATH    Sample metadata CSV\n",
       "  --annotations PATH     Optional TSV/CSV: ortholog_id, family, gene_name\n",
-      "  --lengths PATH         Gene lengths per species from Step 6; uses TPM, not CPM\n",
+      "  --lengths PATH         Gene lengths per species from Step 6, for TPM (default:\n",
+      "                         ", settings$lengths, ");\n",
+      "                         use \"none\" for CPM\n",
       "  --figures-dir PATH     Figure output directory\n",
       "  --out-dir PATH         Heatmap report output directory\n",
       "  --top-variable NUMBER  Number of variable orthologs for transcriptome plot (default 500)\n\n",
@@ -60,6 +62,9 @@ parse_arguments <- function(args) {
     }
     settings[[key]] <- value
     index <- index + 2L
+  }
+  if (identical(tolower(settings$lengths), "none")) {
+    settings["lengths"] <- list(NULL)
   }
   settings
 }
