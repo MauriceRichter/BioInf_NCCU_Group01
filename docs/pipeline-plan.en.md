@@ -34,8 +34,8 @@ among the differences and compare with the paper's 231 genes as a benchmark.
 | 1 | Download ✅ | Sample sheet | `data/raw/SRR*_1.fastq.gz`, `_2.fastq.gz` (40 files, ~120 GB for 20 runs) | prefetch, fasterq-dump | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) |
 | 2 | Quality control | FASTQ | `results/qc/fastqc/*.html`, `results/qc/multiqc_report.html` | FastQC, MultiQC | [`s1_s2_prepare_data.py`](../code/s1_s2_prepare_data.py) |
 | 3 | Reference genome | FlyBase releases | FASTA, GFF, GTF and HISAT2 indexes in `data/reference/<species>/` | [`s3_download_reference.py`](../code/s3_download_reference.py), [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) | Python |
-| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default; configurable); alignment summaries under `qc/` | HISAT2, samtools | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
-| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) |
+| 4 | Alignment | FASTQ + that species' index | `data/processed/pipeline/bam/SRR*.bam` (default; configurable); alignment summaries under `qc/` | HISAT2, samtools | [`s4_align.py`](../code/s4_align.py) |
+| 5 | Counting | BAM + that species' GTF | `data/processed/pipeline/counts/<species>_counts.tsv` (`gene_id`, `length`, then run columns) | featureCounts | [`s5_count.py`](../code/s5_count.py) |
 | 6 | Merging | Dsec/Dsim count tables + ortholog CSV + sample sheet (Dmel optional) | Count outputs (see [`results/counts/README.md`](../results/counts/README.md)) | [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) | Python |
 | 7 | Differential expression | Merged table + sample sheet | `results/differential/<method>_<comparison>.tsv` | [`s7_differential_expression.R`](../code/s7_differential_expression.R) | NOISeq + DESeq2 |
 | 8 | Interpretation | Step 7 results + optional chemosensory ortholog list and paper gene list | Summary/enrichment tables in `results/step8/`; figures in `results/figures/` | [`s8_interpret_results.R`](../code/s8_interpret_results.R), [`s8_heatmaps.R`](../code/s8_heatmaps.R) | R |
@@ -59,7 +59,8 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 - [`make_test_data.py`](../code/make_test_data.py) — small test data.
 - [`s3_download_reference.py`](../code/s3_download_reference.py) and
   [`s3_prepare_reference.py`](../code/s3_prepare_reference.py) — Step 3.
-- [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) — Steps 4–5.
+- [s4_align.py](../code/s4_align.py) — Step 4.
+- [s5_count.py](../code/s5_count.py) — Step 5.
 - [`s6_merge_orthologs.py`](../code/s6_merge_orthologs.py) — Step 6.
 - [`s7_differential_expression.R`](../code/s7_differential_expression.R) — Step 7.
 - [`s8_interpret_results.R`](../code/s8_interpret_results.R) — Step 8.
@@ -94,7 +95,7 @@ Steps 3–5 are done once per species: each species' reads are aligned only to *
 ### Step 5: Counting (featureCounts)
 
 - For paired-end data add `-p --countReadPairs`.
-- [`s4_s5_align_and_count.py`](../code/s4_s5_align_and_count.py) tests strandedness
+- [`s5_count.py`](../code/s5_count.py) tests strandedness
   by comparing assigned-fragment counts for `-s 0`, `-s 1`, and `-s 2`.
   The current small-data test supports unstranded counts (`--strandedness 0`).
 - Count **per run (lane)** first; don't merge lanes early. NOISeq and DESeq2 handle lanes differently (see section 4).

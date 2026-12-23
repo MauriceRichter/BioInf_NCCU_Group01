@@ -15,6 +15,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
+import s4_align
+import s5_count
 import s4_s5_align_and_count as aac
 import s3_prepare_reference as pr
 
@@ -86,21 +88,21 @@ class SampleSheetTests(unittest.TestCase):
 class ParsingTests(unittest.TestCase):
     def test_hisat2_new_summary(self):
         text = "HISAT2 summary stats:\n\tTotal pairs: 100000\n\tOverall alignment rate: 92.35%\n"
-        self.assertEqual(aac.parse_hisat2_summary(text),
+        self.assertEqual(s4_align.parse_hisat2_summary(text),
                          {"read_pairs": "100000", "overall_alignment_rate": "92.35"})
         with self.assertRaises(aac.PipelineError):
-            aac.parse_hisat2_summary("42 reads; of these:")
+            s4_align.parse_hisat2_summary("42 reads; of these:")
 
     def test_featurecounts_assigned_sums_columns(self):
         text = "Status\ta.bam\tb.bam\nAssigned\t10\t5\nUnassigned_NoFeatures\t3\t3\n"
-        self.assertEqual(aac.parse_featurecounts_assigned(text), 15)
+        self.assertEqual(s5_count.parse_featurecounts_assigned(text), 15)
 
     def test_strand_verdict(self):
-        self.assertIn("unstranded", aac.strand_verdict(1000, 510, 490)[1])
-        self.assertIn("--strandedness 1", aac.strand_verdict(1000, 980, 20)[1])
-        self.assertIn("--strandedness 2", aac.strand_verdict(1000, 20, 980)[1])
-        self.assertIn("unclear", aac.strand_verdict(1000, 750, 250)[1])
-        self.assertIn("unclear", aac.strand_verdict(0, 0, 0)[1])
+        self.assertIn("unstranded", s5_count.strand_verdict(1000, 510, 490)[1])
+        self.assertIn("--strandedness 1", s5_count.strand_verdict(1000, 980, 20)[1])
+        self.assertIn("--strandedness 2", s5_count.strand_verdict(1000, 20, 980)[1])
+        self.assertIn("unclear", s5_count.strand_verdict(1000, 750, 250)[1])
+        self.assertIn("unclear", s5_count.strand_verdict(0, 0, 0)[1])
 
 
 FAKE_HISAT2 = """\
@@ -198,6 +200,16 @@ class PipelineWithFakeToolsTests(unittest.TestCase):
         self.assertEqual(dsec[1], "FBgn0000001\t100\t4\t4")
         dsim = (self.out / "counts" / "dsim_counts.tsv").read_text().splitlines()
         self.assertEqual(dsim[0], "gene_id\tlength\tSRR1973492")
+
+    def test_standalone_steps_share_only_the_bams(self):
+        args = ["--reference-dir", str(self.ref), "--out-dir", str(self.out),
+                "--runs", *self.runs]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(s4_align.main([*args, "--raw-dir", str(self.raw)]), 0)
+            self.assertFalse((self.out / "counts").exists())
+            self.raw.rename(self.raw.with_name("unused_fastqs"))
+            self.assertEqual(s5_count.main([*args, "--strandedness", "0"]), 0)
+        self.assertTrue((self.out / "counts" / "dsec_counts.tsv").exists())
 
     def test_missing_fastq_and_missing_index_are_reported(self):
         (self.raw / "SRR1952772_2.fastq.gz").unlink()

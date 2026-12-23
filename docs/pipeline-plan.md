@@ -57,7 +57,8 @@ code/
   s3_download_reference.py      第 3 步前半（已有）
   make_test_data.py             小測試資料（已有）
   01_prepare_reference.sh       第 3 步後半：GFF → GTF、建 HISAT2 索引
-  s4_s5_align_and_count.py      第 4–5 步
+  s4_align.py                   第 4 步：比對
+  s5_count.py                   第 5 步：計數
   s6_merge_orthologs.py         第 6 步
   s7_differential_expression.R  第 7 步
   s8_interpret_results.R        第 8 步
