@@ -3,81 +3,66 @@
 ### Members
 
 * Maurice Richter, StudentID: 115509807
-* 顧韻宜, StudentID: 115753133 
+* 顧韻宜, StudentID: 115753133
 * 葛洪亮, StudentID: 114753136
 
 ### Demo
 
-The sample sheet `data/metadata/sample_sheet_template.csv` is populated with
-20 paired-end SRA runs: the 18 assignment runs plus two *D. melanogaster*
-outgroup runs. On a server with SRA Toolkit
-and FastQC installed, run from the repository root:
+Recreate the four-way overlap figure from the differential-expression tables included in this repository. From the repository root on Linux x86-64 or Apple Silicon macOS, run:
 
 ```sh
-python3 code/s1_s2_prepare_data.py --dry-run
-python3 code/s1_s2_prepare_data.py --threads 4
+pixi install --locked
+demo_dir=$(mktemp -d)
+pixi run Rscript code/s8_interpret_results.R --out-dir "$demo_dir/tables" --figures-dir "$demo_dir/figures"
+echo "$demo_dir/figures/step8_four_way_venn.png"
 ```
 
-The download is estimated at about 120 GB of compressed FASTQ data, in addition to SRA
-archives and temporary extraction space. Check the server's available storage
-before starting; see [the server instructions](code/README.md).
-
-The Step 6 and 7 scripts are available in step order: [Step 6,
-ortholog-count merging](code/s6_merge_orthologs.py), and [Step 7, differential
-expression](code/s7_differential_expression.R). Their inputs, assumptions,
-and run commands are documented in the [code guide](code/README.md) and
-[pipeline plan](docs/pipeline-plan.en.md). The server run completed with
-10,022 complete orthologs and 13 excluded incomplete orthologs; Step 7 and
-Step 8 outputs are tracked under [`results/`](results/README.md).
+Open the printed PNG path. The central overlap contains 70 genes with higher expression and 71 with lower expression in *D. sechellia*. [Reference figure](results/figures/step8_four_way_venn.png)
 
 ## Folder organization and project information
 
-This repository follows the course final-project template.
+### docs
 
-### `docs/`
+The [detailed analysis report](docs/analysis-report.md) describes the comparisons, limitations and reproducibility commands. The group presentation is pending.
 
-Add the project presentation (PPTX/PDF) and other project documents here.
-See [the analysis plan](docs/analysis-plan.md) for the current scope and
-workflow outline.
+### data
 
-### `data/` — do not upload FASTQ files
+The 20 paired-end runs comprise eight antennal libraries. Each *D. sechellia* and *D. simulans* library was sequenced on three lanes (technical replicates). Each *D. melanogaster* library has one lane. FastQC recorded 101 bases per read in all 40 FASTQ files. The table counts each read pair once. [Sample sheet](data/metadata/sample_sheet_template.csv) · [FastQC measurements](results/qc/multiqc/multiqc_data/multiqc_fastqc.txt)
 
-The presentation identifies these GEO series:
+| GEO source | Species and population | Runs | Read pairs | Approx. compressed FASTQ size |
+| --- | --- | ---: | ---: | ---: |
+| [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan | 6 | 195,747,265 | 33.6 GB |
+| [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan | 6 | 204,444,624 | ~35 GB |
+| [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan | 6 | 191,789,077 | ~35 GB |
+| [GSE99545](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545) | *D. melanogaster*, Taiwan | 2 | 218,451,979 | Unmeasured |
+| **Total** | | **20** | **810,432,945** | **~120 GB (planning estimate)** |
 
-| Source | Samples described in the presentation | Format | Approx. compressed size |
-| --- | --- | --- | ---: |
-| [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan; 6 runs | Paired-end FASTQ, 2 × 100 bp | 33.6 GB |
-| [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
-| [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan; 6 runs | Paired-end FASTQ, 2 × 100 bp | ~35 GB |
-| [GSE99545](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545) | *D. melanogaster*, Taiwan; 2 runs | Paired-end FASTQ | not yet measured |
-| **Total** | **20 runs** |  | **~120 GB (estimate)** |
+Raw FASTQ files are downloaded separately. Reference genome FASTA and annotation GFF files came from FlyBase releases dmel r5.48, dsec r1.3 and dsim r1.3. The six compressed reference files total 334,669,839 bytes. [Reference sources and checksums](data/reference/SOURCES.tsv)
 
-The sample sheet contains all 20 run accessions and their run-to-sample, sex,
-and replicate mapping. Step 7 compares Dsec with Dmel, Dsec with Dsim, and the
-two Dsec populations. Keep metadata and provenance in
-`data/metadata/`; raw FASTQ, reference indexes, and large alignment
-intermediates are excluded from Git. Curated QC reports, count summaries,
-differential-expression tables, and figures under `results/` are tracked.
+### code
 
-### `code/`
+| Steps | Analysis | Tools used |
+| --- | --- | --- |
+| 1–2 | Download paired reads and check read quality | SRA Toolkit, FastQC, MultiQC |
+| 3–5 | Convert annotation to GTF, align reads, sort alignments and count fragments | Project Python scripts, HISAT2, SAMtools, featureCounts |
+| 6 | Match genes across the three species | Project Python script and instructor-provided ortholog table |
+| 7–8 | Test differential expression, compare gene lists and plot results | R, NOISeq, DESeq2 |
 
-Analysis stages and packages are documented in
-[code/README.md](code/README.md). The workflow uses both NOISeq and DESeq2 for
-the selected project comparisons, followed by interpretation and heatmap
-scripts for Step 8.
+Shiao et al. used TopHat 2.0.6, Cufflinks 2.0.0 and NOISeq. We used HISAT2 and featureCounts for alignment and quantification, adjusted for species-specific gene lengths, and added a DESeq2 analysis for selected comparisons. [Commands and inputs](code/README.md) · [Locked software versions](pixi.lock)
 
-### `results/`
+### results
 
-See the [final project report](FINAL_README.md) for the completed workflow,
-the confirmed results available from the server run, and a careful comparison
-with Shiao et al. (2015). Earlier versions of the results are in
-[`results/archive/`](results/archive/README.md).
+We reproduced the paper’s four species-by-sex comparisons by comparing Taiwan *D. sechellia* with *D. melanogaster* and Japan *D. sechellia* with *D. simulans*, separately for females and males. Of 10,022 matched orthologs, **141 genes** showed significant differences in the same direction across all four comparisons. **91** also appeared among the paper’s 231 genes, all with matching direction. Eight of our 141 genes were chemosensory, **2.91 times** the expected number (BH-adjusted Fisher p = 0.022).
+
+- [Four-way overlap figure](results/figures/step8_four_way_venn.png)
+- [141 genes and their expression directions](results/step8/step8_four_way_genes.tsv)
+- [Chemosensory enrichment table](results/step8/step8_four_way_enrichment.tsv)
+- [All results](results/)
 
 ## References
 
-- Shiao, M.-S. S. et al. (2015). “Expression Divergence of Chemosensory Genes
-  between *Drosophila sechellia* and Its Sibling Species and Its Implications
-  for Host Shift.” *Genome Biology and Evolution* 7, 2843–2858.
-- Noble, W. S. (2009). “A Quick Guide to Organizing Computational Biology
-  Projects.” *PLoS Computational Biology* 5(7): e1000424.
-  https://doi.org/10.1371/journal.pcbi.1000424
+- Shiao et al. (2015). Expression divergence of chemosensory genes between *D. sechellia* and its sibling species. [Original study](https://doi.org/10.1093/gbe/evv183)
+- Noble (2009). A quick guide to organizing computational biology projects. [Project organization](https://doi.org/10.1371/journal.pcbi.1000424)
+- Read preparation and quality control. [SRA Toolkit](https://github.com/ncbi/sra-tools) · [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) · [Ewels et al., MultiQC](https://doi.org/10.1093/bioinformatics/btw354)
+- Alignment and counting. [Kim et al., HISAT2](https://doi.org/10.1038/s41587-019-0201-4) · [Danecek et al., SAMtools](https://doi.org/10.1093/gigascience/giab008) · [Liao et al., featureCounts](https://doi.org/10.1093/bioinformatics/btt656)
+- Differential expression. [Tarazona et al., NOISeq](https://doi.org/10.1093/nar/gkv711) · [Love et al., DESeq2](https://doi.org/10.1186/s13059-014-0550-8)

@@ -46,7 +46,7 @@ server may be stopped, which ends every process in it.
 
 ## Running the 20-run download
 
-The sample sheet contains all 20 runs across the three GEO series.
+The sample sheet contains all 20 runs across the four GEO series.
 Each row is one SRA run, and the script downloads and processes them
 sequentially. Before starting on the server:
 
@@ -70,20 +70,12 @@ sequentially. Before starting on the server:
    python3 code/s1_s2_prepare_data.py --threads 4
    ```
 
-If you still need to put the project on the server, clone the branch that
-contains the current sample sheet (`Maurice_Dev`):
+To reproduce a specific submission on the server, clone the repository and
+check out the commit used for that submission.
 
 ```sh
-git clone --branch Maurice_Dev https://github.com/MauriceRichter/BioInf_NCCU_Group01.git
+git clone https://github.com/MauriceRichter/BioInf_NCCU_Group01.git
 cd BioInf_NCCU_Group01
-```
-
-If it is already checked out, update it like this:
-
-```sh
-cd /path/to/BioInf_NCCU_Group01
-git switch Maurice_Dev
-git pull
 ```
 
 Then, from the repository root:

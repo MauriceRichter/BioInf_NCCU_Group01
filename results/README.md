@@ -15,7 +15,7 @@ within-species population comparison that the paper's 231-gene set does not use.
 
 Counts come from featureCounts, not the paper's Cufflinks/FPKM workflow. Both
 NOISeq and DESeq2 results are corrected for gene length. See
-[the final report](../FINAL_README.md) for the numbers and their limits.
+[the detailed analysis report](../docs/analysis-report.md) for the numbers and their limits.
 
 ## Output locations
 

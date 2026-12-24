@@ -20,15 +20,15 @@ Dsim Japan, and Dmel Taiwan. All three species are in the merged count matrix.
 The analysis ran through read QC (Steps 1–2), reference preparation and
 alignment/counting (Steps 3–5), ortholog merging (Step 6), differential
 expression (Step 7), and interpretation (Step 8). Curated outputs are
-committed under [`results/`](results/). Raw FASTQ files, reference indexes,
+committed under [`results/`](../results/). Raw FASTQ files, reference indexes,
 and large alignment intermediates remain outside Git.
 
 | Stage | Result |
 | --- | --- |
-| QC | FastQC reports for the sequenced read ends and a MultiQC report are under [`results/qc/`](results/qc/). The reports are provided for inspection; this README does not claim all QC checks passed. |
+| QC | FastQC reports for the sequenced read ends and a MultiQC report are under [`results/qc/`](../results/qc/). The reports are provided for inspection; this README does not claim all QC checks passed. |
 | Step 6 | 10,022 complete orthologs written; 13 incomplete orthologs excluded. |
 | Step 7 | Six sex-stratified NOISeq tables and two DESeq2 tables, corrected for gene length. |
-| Step 8 | Summary tables, report, and plots are under [`results/step8/`](results/step8/) and [`results/figures/`](results/figures/). They include the four-way overlap and the chemosensory enrichment test. |
+| Step 8 | Summary tables, report, and plots are under [`results/step8/`](../results/step8/) and [`results/figures/`](../results/figures/). They include the four-way overlap and the chemosensory enrichment test. |
 
 ## Differential-expression results
 
@@ -53,7 +53,7 @@ descriptive patterns, not evidence of a sex interaction.
 
 All results are corrected for gene length, because about half of the orthologs
 have different annotated lengths in Dsec and Dsim. The
-[Step 7 notes](results/differential/README.md) show the effect of this correction.
+[Step 7 notes](../results/differential/README.md) show the effect of this correction.
 Dmel has one lane per sex, so three lanes were simulated from it, and DESeq2 does
 not use Dmel.
 
@@ -78,31 +78,31 @@ all significance calls cautiously.
 
 Detailed files:
 
-- [Differential-expression summary](results/step8/step8_de_summary.tsv)
-- [NOISeq sex-overlap table](results/step8/step8_noi_sex_overlap.tsv)
-- [Genes significant in all four species comparisons](results/step8/step8_four_way_genes.tsv)
-- [Enrichment among those genes](results/step8/step8_four_way_enrichment.tsv) and
-  [in each comparison](results/step8/step8_chemosensory_enrichment.tsv)
-- [Step 8 interpretation report](results/step8/step8_report.txt)
-- [All differential-expression tables](results/differential/)
+- [Differential-expression summary](../results/step8/step8_de_summary.tsv)
+- [NOISeq sex-overlap table](../results/step8/step8_noi_sex_overlap.tsv)
+- [Genes significant in all four species comparisons](../results/step8/step8_four_way_genes.tsv)
+- [Enrichment among those genes](../results/step8/step8_four_way_enrichment.tsv) and
+  [in each comparison](../results/step8/step8_chemosensory_enrichment.tsv)
+- [Step 8 interpretation report](../results/step8/step8_report.txt)
+- [All differential-expression tables](../results/differential/)
 
 ## Figures
 
-Step 8 plots and their PDF versions are in [`results/figures/`](results/figures/):
+Step 8 plots and their PDF versions are in [`results/figures/`](../results/figures/):
 
-- [Significant-call totals (PNG)](results/figures/step8_significant_counts.png)
-- [NOISeq sex overlap (PNG)](results/figures/step8_noi_sex_overlap.png)
-- [Four-way Venn diagram, same layout as the paper's Fig. 1 (PNG)](results/figures/step8_four_way_venn.png)
-- [Four-way overlap (PNG)](results/figures/step8_four_way_overlap.png)
-- [Four-way chemosensory enrichment (PNG)](results/figures/step8_four_way_enrichment.png)
-- [Chemosensory enrichment by comparison (PNG)](results/figures/step8_chemosensory_enrichment.png)
-- [NOISeq M-D plots (PDF)](results/figures/step8_noi_md.pdf)
-- [DESeq2 volcano plots (PDF)](results/figures/step8_deseq2_volcano.pdf)
-- [Top-variable ortholog heatmap (PNG)](results/figures/step8_heatmap_top_variable_orthologs.png)
-- Family heatmaps: [Obp](results/figures/step8_heatmap_Obp_rank.png),
-  [Or](results/figures/step8_heatmap_Or_rank.png),
-  [Ir](results/figures/step8_heatmap_Ir_rank.png), and
-  [Gr](results/figures/step8_heatmap_Gr_rank.png)
+- [Significant-call totals (PNG)](../results/figures/step8_significant_counts.png)
+- [NOISeq sex overlap (PNG)](../results/figures/step8_noi_sex_overlap.png)
+- [Four-way Venn diagram, same layout as the paper's Fig. 1 (PNG)](../results/figures/step8_four_way_venn.png)
+- [Four-way overlap (PNG)](../results/figures/step8_four_way_overlap.png)
+- [Four-way chemosensory enrichment (PNG)](../results/figures/step8_four_way_enrichment.png)
+- [Chemosensory enrichment by comparison (PNG)](../results/figures/step8_chemosensory_enrichment.png)
+- [NOISeq M-D plots (PDF)](../results/figures/step8_noi_md.pdf)
+- [DESeq2 volcano plots (PDF)](../results/figures/step8_deseq2_volcano.pdf)
+- [Top-variable ortholog heatmap (PNG)](../results/figures/step8_heatmap_top_variable_orthologs.png)
+- Family heatmaps: [Obp](../results/figures/step8_heatmap_Obp_rank.png),
+  [Or](../results/figures/step8_heatmap_Or_rank.png),
+  [Ir](../results/figures/step8_heatmap_Ir_rank.png), and
+  [Gr](../results/figures/step8_heatmap_Gr_rank.png)
 
 The heatmap script sums technical lanes by `library_id`, calculates TPM, and ranks
 each family within each library. The top-variable panel is a separate view of the
@@ -145,9 +145,12 @@ We ran the same four comparisons:
 - **Overlapping Dmel genes are a known problem.** featureCounts discards reads that
   fall on two genes, so some Dmel genes look lower than they are. Five of the 141
   genes need caution: `CG30100`, `CG30343`, `Ctr1B`, `JhI-26` and `Pmi`. See the
-  [Step 7 notes](results/differential/README.md).
-- **Not done:** we have not checked how many of our 141 genes are among the paper's
-  231, because that needs the paper's supplementary gene list.
+  [Step 7 notes](../results/differential/README.md).
+- **Gene-level agreement.** Comparing the four-way gene list with supplementary
+  Tables S11 and S12 identified 91 shared genes. All agreed in direction (52
+  higher and 39 lower in Dsec). The remaining 50 appeared only in our set and
+  140 only in the paper. Matching by gene name and by the three species’ FlyBase
+  ID combination gave the same overlap. [Paper supplementary files](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4684695/supplementaryFiles).
 
 ## Reproducibility
 
@@ -161,11 +164,11 @@ pixi run Rscript code/s8_heatmaps.R
 ```
 
 The script usage, input requirements, and limitations are documented in
-[`code/README.md`](code/README.md) and the
-[pipeline plan](docs/pipeline-plan.en.md). R session and package versions
+[`code/README.md`](../code/README.md) and the
+[pipeline plan](pipeline-plan.en.md). R session and package versions
 used are recorded in
-[`results/differential/step7_sessionInfo.txt`](results/differential/step7_sessionInfo.txt)
-and [`results/step8/`](results/step8/).
+[`results/differential/step7_sessionInfo.txt`](../results/differential/step7_sessionInfo.txt)
+and [`results/step8/`](../results/step8/).
 
 ### Reference
 
