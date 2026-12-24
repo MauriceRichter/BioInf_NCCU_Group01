@@ -45,7 +45,9 @@ Compressed sizes were measured on the AUP server by summing the file sizes of th
 | Steps | Analysis | Tools used |
 | --- | --- | --- |
 | 1–2 | Download paired reads and check read quality | SRA Toolkit, FastQC, MultiQC |
-| 3–5 | Convert annotation to GTF, align reads, sort alignments and count fragments | Project Python scripts, HISAT2, SAMtools, featureCounts |
+| 3 | Download FlyBase references, convert GFF to GTF and build genome indexes | [s3_download_reference.py](code/s3_download_reference.py), [s3_prepare_reference.py](code/s3_prepare_reference.py), HISAT2 |
+| 4 | Align reads and sort alignments | [s4_align.py](code/s4_align.py), HISAT2, SAMtools |
+| 5 | Count fragments per gene | [s5_count.py](code/s5_count.py), featureCounts |
 | 6 | Match genes across the three species | Project Python script and instructor-provided ortholog table |
 | 7–8 | Test differential expression, compare gene lists and plot results | R, NOISeq, DESeq2 |
 

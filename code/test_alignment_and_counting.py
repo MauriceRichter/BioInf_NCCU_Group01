@@ -1,4 +1,4 @@
-"""Tests for s3_prepare_reference.py and s4_s5_align_and_count.py.
+"""Tests for reference preparation, Step 4 alignment and Step 5 counting.
 
 The alignment tests use small fake hisat2, samtools and featureCounts scripts,
 so they run in seconds and need neither the real tools nor real data.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import s4_align
 import s5_count
-import s4_s5_align_and_count as aac
+from alignment_inputs import PipelineError, load_runs
 import s3_prepare_reference as pr
 
 PROJECT_SHEET = Path(__file__).resolve().parents[1] / "data" / "metadata" / "sample_sheet_template.csv"
@@ -73,16 +73,16 @@ class ConvertGffTests(unittest.TestCase):
 
 class SampleSheetTests(unittest.TestCase):
     def test_project_sheet_maps_every_species(self):
-        runs = aac.load_runs(PROJECT_SHEET)
+        runs = load_runs(PROJECT_SHEET)
         self.assertEqual(len(runs), 20)
         counts = {code: sum(run.species == code for run in runs) for code in ("dmel", "dsec", "dsim")}
         self.assertEqual(counts, {"dmel": 2, "dsec": 12, "dsim": 6})
 
     def test_filter_and_unknown_run(self):
-        runs = aac.load_runs(PROJECT_SHEET, ["SRR5638358", "SRR1952772"])
+        runs = load_runs(PROJECT_SHEET, ["SRR5638358", "SRR1952772"])
         self.assertEqual([run.accession for run in runs], ["SRR1952772", "SRR5638358"])
-        with self.assertRaises(aac.PipelineError):
-            aac.load_runs(PROJECT_SHEET, ["SRR0000000"])
+        with self.assertRaises(PipelineError):
+            load_runs(PROJECT_SHEET, ["SRR0000000"])
 
 
 class ParsingTests(unittest.TestCase):
@@ -90,7 +90,7 @@ class ParsingTests(unittest.TestCase):
         text = "HISAT2 summary stats:\n\tTotal pairs: 100000\n\tOverall alignment rate: 92.35%\n"
         self.assertEqual(s4_align.parse_hisat2_summary(text),
                          {"read_pairs": "100000", "overall_alignment_rate": "92.35"})
-        with self.assertRaises(aac.PipelineError):
+        with self.assertRaises(PipelineError):
             s4_align.parse_hisat2_summary("42 reads; of these:")
 
     def test_featurecounts_assigned_sums_columns(self):
@@ -171,17 +171,19 @@ class PipelineWithFakeToolsTests(unittest.TestCase):
         os.environ["PATH"] = self.old_path
         self.tmp.cleanup()
 
-    def main(self, *extra: str) -> tuple[int, str]:
-        args = ["--sample-sheet", str(PROJECT_SHEET), "--raw-dir", str(self.raw),
+    def run_step(self, entry_point, *extra: str) -> tuple[int, str]:
+        args = ["--sample-sheet", str(PROJECT_SHEET),
                 "--reference-dir", str(self.ref), "--out-dir", str(self.out),
                 "--runs", *self.runs, *extra]
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
-            code = aac.main(args)
+            code = entry_point(args)
         return code, buffer.getvalue()
 
     def test_align_then_strand_test_then_count(self):
-        code, output = self.main("--strand-test")
+        code, output = self.run_step(s4_align.main, "--raw-dir", str(self.raw))
+        self.assertEqual(code, 0, output)
+        code, output = self.run_step(s5_count.main, "--strand-test")
         self.assertEqual(code, 0, output)
         for run in self.runs:
             self.assertTrue((self.out / "bam" / f"{run}.bam").exists())
@@ -192,9 +194,11 @@ class PipelineWithFakeToolsTests(unittest.TestCase):
         strand = (self.out / "qc" / "strandedness.tsv").read_text()
         self.assertIn("unstranded", strand)
 
-        code, output = self.main("--strandedness", "0")
+        code, output = self.run_step(s4_align.main, "--raw-dir", str(self.raw))
         self.assertEqual(code, 0, output)
         self.assertIn("3 already aligned, 0 to align", output)
+        code, output = self.run_step(s5_count.main, "--strandedness", "0")
+        self.assertEqual(code, 0, output)
         dsec = (self.out / "counts" / "dsec_counts.tsv").read_text().splitlines()
         self.assertEqual(dsec[0], "gene_id\tlength\tSRR1952772\tSRR1952773")
         self.assertEqual(dsec[1], "FBgn0000001\t100\t4\t4")
@@ -213,13 +217,13 @@ class PipelineWithFakeToolsTests(unittest.TestCase):
 
     def test_missing_fastq_and_missing_index_are_reported(self):
         (self.raw / "SRR1952772_2.fastq.gz").unlink()
-        code, output = self.main()
+        code, output = self.run_step(s4_align.main, "--raw-dir", str(self.raw))
         self.assertEqual(code, 1)
         self.assertIn("FASTQ file(s) missing", output)
 
         (self.raw / "SRR1952772_2.fastq.gz").write_text("")
         (self.ref / "dsim" / "hisat2" / ".complete").unlink()
-        code, output = self.main()
+        code, output = self.run_step(s4_align.main, "--raw-dir", str(self.raw))
         self.assertEqual(code, 1)
         self.assertIn("No HISAT2 index for dsim", output)
 
@@ -231,14 +235,14 @@ class PipelineWithFakeToolsTests(unittest.TestCase):
             "    sys.stdin.read(); open(args[args.index('-o') + 1], 'w').write('broken')\n"
             "else:\n    sys.exit(1)\n"
         )
-        code, output = self.main()
+        code, output = self.run_step(s4_align.main, "--raw-dir", str(self.raw))
         self.assertEqual(code, 1)
         self.assertIn("quickcheck failed", output)
         self.assertFalse(any((self.out / "bam").glob("*.bam")))
         self.assertFalse(any((self.out / "bam").glob("*.partial")))
 
     def test_dry_run_runs_nothing(self):
-        code, output = self.main("--dry-run", "--strandedness", "0")
+        code, output = self.run_step(s4_align.main, "--raw-dir", str(self.raw), "--dry-run")
         self.assertEqual(code, 0, output)
         self.assertIn("align SRR1973492 (dsim, Dsim_JP_M)", output)
         self.assertFalse((self.out / "bam").exists())

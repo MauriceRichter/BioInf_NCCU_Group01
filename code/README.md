@@ -98,7 +98,7 @@ FASTQ mate exists, it stops with an error instead of silently continuing.
 Running the script again skips runs with both FASTQ mates and existing FastQC
 reports.
 
-## Reference genomes
+## Step 3a: Download reference genomes and annotations
 
 `s3_download_reference.py` downloads the FlyBase releases used by the paper
 (*D. melanogaster* r5.48, *D. sechellia* r1.3, *D. simulans* r1.3): the
@@ -119,7 +119,7 @@ python3 code/s3_download_reference.py
 - FlyBase provides GFF, not GTF, for these releases; `s3_prepare_reference.py`
   (next section) converts them.
 
-## Prepare references: GTF and HISAT2 index (step 3)
+## Step 3b: Prepare the GTF and HISAT2 index
 
 `s3_prepare_reference.py` turns the downloaded files into what alignment and
 counting need, in each `data/reference/<species>/` folder: `<species>.gtf`,
@@ -158,7 +158,7 @@ Mac test data, from the repository root:
 ```
 
 To measure strandedness, run Step 5 with `--strand-test` in place of
-`--strandedness 0`. The original combined command remains available.
+`--strandedness 0`.
 
 For the full data on the AUP server, omit `--raw-dir` and `--out-dir`
 (defaults: `data/raw` and `data/processed/pipeline`).
