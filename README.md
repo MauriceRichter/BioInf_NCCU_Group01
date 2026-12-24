@@ -44,12 +44,12 @@ Compressed sizes were measured on the AUP server by summing the file sizes of th
 
 | Steps | Analysis | Tools used |
 | --- | --- | --- |
-| 1–2 | Download paired reads and check read quality | SRA Toolkit, FastQC, MultiQC |
-| 3 | Download FlyBase references, convert GFF to GTF and build genome indexes | [s3_download_reference.py](code/s3_download_reference.py), [s3_prepare_reference.py](code/s3_prepare_reference.py), HISAT2 |
-| 4 | Align reads and sort alignments | [s4_align.py](code/s4_align.py), HISAT2, SAMtools |
-| 5 | Count fragments per gene | [s5_count.py](code/s5_count.py), featureCounts |
+| 1–2 | Download paired reads and check read quality | SRA Toolkit 3.4.1, FastQC 0.13.0, MultiQC 1.35 |
+| 3 | Download FlyBase references, convert GFF to GTF and build genome indexes | [s3_download_reference.py](code/s3_download_reference.py), [s3_prepare_reference.py](code/s3_prepare_reference.py), HISAT2 2.2.3 |
+| 4 | Align reads and sort alignments | [s4_align.py](code/s4_align.py), HISAT2 2.2.3, SAMtools 1.25 |
+| 5 | Count fragments per gene | [s5_count.py](code/s5_count.py), featureCounts 2.1.1 |
 | 6 | Match genes across the three species | Project Python script and instructor-provided ortholog table |
-| 7–8 | Test differential expression, compare gene lists and plot results | R, NOISeq, DESeq2 |
+| 7–8 | Test differential expression, compare gene lists and plot results | R 4.5.3, NOISeq 2.54.0, DESeq2 1.50.2 |
 
 Shiao et al. used TopHat 2.0.6, Cufflinks 2.0.0 and NOISeq. We used HISAT2 and featureCounts for alignment and quantification, adjusted for species-specific gene lengths, and added a DESeq2 analysis for selected comparisons. [Commands and inputs](code/README.md) · [Locked software versions](pixi.lock)
 
