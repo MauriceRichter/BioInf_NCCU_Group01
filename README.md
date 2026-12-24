@@ -8,9 +8,10 @@
 
 ### Demo
 
-Recreate the four-way overlap figure from the differential-expression tables included in this repository. From the repository root on Linux x86-64 or Apple Silicon macOS, run:
+Recreate the four-way overlap figure from the differential-expression tables included in this repository. From the repository root, run the following commands.
 
 ```sh
+# Install the locked Pixi environment for Linux x86-64 or Apple Silicon macOS.
 pixi install --locked
 demo_dir=$(mktemp -d)
 pixi run Rscript code/s8_interpret_results.R --out-dir "$demo_dir/tables" --figures-dir "$demo_dir/figures"
