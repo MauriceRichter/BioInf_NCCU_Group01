@@ -29,15 +29,15 @@ The [detailed analysis report](docs/analysis-report.md) describes the comparison
 
 The 20 paired-end runs comprise eight antennal libraries. Each *D. sechellia* and *D. simulans* library was sequenced on three lanes (technical replicates). Each *D. melanogaster* library has one lane. FastQC recorded 101 bases per read in all 40 FASTQ files. The table counts each read pair once. [Sample sheet](data/metadata/sample_sheet_template.csv) · [FastQC measurements](results/qc/multiqc/multiqc_data/multiqc_fastqc.txt)
 
-| GEO source | Species and population | Runs | Read pairs | Approx. compressed FASTQ size |
+| GEO source | Species and population | Runs | Read pairs | Compressed FASTQ size (AUP) |
 | --- | --- | ---: | ---: | ---: |
-| [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan | 6 | 195,747,265 | 33.6 GB |
-| [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan | 6 | 204,444,624 | ~35 GB |
-| [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan | 6 | 191,789,077 | ~35 GB |
-| [GSE99545](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545) | *D. melanogaster*, Taiwan | 2 | 218,451,979 | Unmeasured |
-| **Total** | | **20** | **810,432,945** | **~120 GB (planning estimate)** |
+| [GSE67587](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67587) | *D. sechellia*, Taiwan | 6 | 195,747,265 | 35.99 GB |
+| [GSE67861](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67861) | *D. sechellia*, Japan | 6 | 204,444,624 | 38.59 GB |
+| [GSE67862](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67862) | *D. simulans*, Japan | 6 | 191,789,077 | 36.03 GB |
+| [GSE99545](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99545) | *D. melanogaster*, Taiwan | 2 | 218,451,979 | 43.28 GB |
+| **Total** | | **20** | **810,432,945** | **153.89 GB** |
 
-Raw FASTQ files are downloaded separately. Reference genome FASTA and annotation GFF files came from FlyBase releases dmel r5.48, dsec r1.3 and dsim r1.3. The six compressed reference files total 334,669,839 bytes. [Reference sources and checksums](data/reference/SOURCES.tsv)
+Compressed sizes were measured on the AUP server by summing the file sizes of the 40 FASTQ files listed in the sample sheet (153,893,805,960 bytes total, using decimal GB). Raw FASTQ files are downloaded separately. Reference genome FASTA and annotation GFF files came from FlyBase releases dmel r5.48, dsec r1.3 and dsim r1.3. The six compressed reference files total 334,669,839 bytes. [Reference sources and checksums](data/reference/SOURCES.tsv)
 
 ### code
 
